@@ -22,6 +22,7 @@ import ExamRoomPage from './pages/ExamRoomPage';
 import ExamSchedulePage from './pages/ExamSchedulePage';
 import ExamAttendancePage from './pages/ExamAttendancePage';
 import InvigilationPage from './pages/InvigilationPage';
+import RoomManagePage from './pages/RoomManagePage';
 
 // các trang chưa phát triển
 const projectPage = <PlaceholderPage title="Trang đồ án" description="bạn đang ở trang đồ án." />;
@@ -44,7 +45,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           {/* link trong mã QR điểm danh, trang tự xử lý trường hợp không phải sinh viên */}
-          <Route path="/attendance/verify" element={<RoleRoute allowedRoles={['student', 'teacher', 'admin']}><AttendanceVerifyPage /></RoleRoute>} />
+          <Route path="/attendance/verify" element={<RoleRoute allowedRoles={['student', 'teacher', 'admin', 'academic_affair']}><AttendanceVerifyPage /></RoleRoute>} />
           {/* student */}
           <Route path='/student' element={<RoleRoute allowedRoles={['student']}><MainLayout /></RoleRoute>}>
             <Route index element={<Main />} />
@@ -76,15 +77,30 @@ function App() {
           {/* admin */}
           <Route path='/admin' element={<RoleRoute allowedRoles={['admin']}><MainLayout /></RoleRoute>} >
             <Route index element={<Main />} />
-            {/* key theo role để reset state (trang, tìm kiếm) khi chuyển giữa 2 trang quản lý */}
+            {/* key theo role để reset state (trang, tìm kiếm) khi chuyển giữa các trang quản lý */}
             <Route path='student' element={<UserManagePage key="student" role="student" />} />
             <Route path='teacher' element={<UserManagePage key="teacher" role="teacher" />} />
+            <Route path='academic-affair' element={<UserManagePage key="academic_affair" role="academic_affair" />} />
             <Route path='class' element={<ClassManagePage />} />
+            <Route path='room' element={<RoomManagePage />} />
             <Route path="class/:classId" element={<AdminAttendancePage />} />
             <Route path="class/:classId/exam" element={<ExamRoomPage role="admin" />} />
             <Route path="class/:classId/exam/:examCode" element={<ExamAttendancePage role="admin" />} />
             <Route path='project' element={<ProjectManagePage />} />
             <Route path='scholarship' element={scholarshipManagePage} />
+            <Route path='profile' element={<UserProfilePage />} />
+            <Route path='setting' element={settingPage} />
+          </Route>
+
+          {/* giáo vụ: dùng chung các trang quản lý của admin, không có điểm danh */}
+          <Route path='/academic-affair' element={<RoleRoute allowedRoles={['academic_affair']}><MainLayout /></RoleRoute>} >
+            <Route index element={<Main />} />
+            <Route path='student' element={<UserManagePage key="student" role="student" />} />
+            <Route path='teacher' element={<UserManagePage key="teacher" role="teacher" />} />
+            <Route path='class' element={<ClassManagePage />} />
+            <Route path="class/:classId" element={<AdminAttendancePage />} />
+            <Route path="class/:classId/exam" element={<ExamRoomPage role="academic_affair" />} />
+            <Route path='room' element={<RoomManagePage />} />
             <Route path='profile' element={<UserProfilePage />} />
             <Route path='setting' element={settingPage} />
           </Route>

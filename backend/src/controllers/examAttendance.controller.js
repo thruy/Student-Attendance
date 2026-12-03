@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/Users');
 const Attendances = require('../models/Attendances');
-const { findAccessibleExamRoom, examDateKey } = require('../utils/exam');
+const { findAccessibleExamRoom, examDateKey, roomCodeOf } = require('../utils/exam');
 const {
     parseLocation, activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords
 } = require('../utils/attendance');
@@ -60,7 +60,7 @@ const getRoomAttendance = async (req, res) => {
             },
             room: {
                 examCode: room.examCode,
-                room: room.room,
+                room: roomCodeOf(room),
                 startTime: room.startTime,
                 endTime: room.endTime,
                 date: examDateKey(room),

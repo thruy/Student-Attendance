@@ -2,19 +2,22 @@ import { Modal, Button, Form } from 'react-bootstrap';
 import { getProfileLabels } from '../utils/profileLabels';
 import { useState } from 'react';
 
-// role: 'student' | 'teacher'
+const EMPTY_FORM = {
+    name: '',
+    code: '',
+    email: '',
+    gender: '',
+    dob: ''
+};
+
+// role: 'student' | 'teacher' | 'academic_affair'
 function ProfileAddModal({ show, onHide, role, onSave }) {
     const labels = getProfileLabels(role);
-    const [formData, setFormData] = useState({
-        name: '',
-        code: '',
-        email: '',
-        gender: '',
-        dob: ''
-    });
+    const [formData, setFormData] = useState(EMPTY_FORM);
 
+    // modal chỉ bị ẩn chứ không unmount -> xoá form khi đóng để lần mở sau trống
     return (
-        <Modal show={show} onHide={onHide} backdrop="static" keyboard={false} centered >
+        <Modal show={show} onHide={onHide} onExited={() => setFormData(EMPTY_FORM)} backdrop="static" keyboard={false} centered >
             <Modal.Header closeButton>
                 <Modal.Title>Thêm {labels.title} mới</Modal.Title>
             </Modal.Header>

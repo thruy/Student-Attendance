@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { ROLE_HOME } from "../utils/role";
 
 function Login() {
     const [email, setEmail] = useState("");
@@ -16,20 +17,12 @@ function Login() {
             const loginUser = await login(email, password);
             // quay lại trang trước khi bị chuyển đến đăng nhập (vd: link điểm danh QR) nếu đúng vai trò
             const from = location.state?.from;
-            if (from && (from.pathname.startsWith(`/${loginUser.role}`) || from.pathname.startsWith('/attendance'))) {
+            const home = ROLE_HOME[loginUser.role];
+            if (from && ((home && from.pathname.startsWith(home)) || from.pathname.startsWith('/attendance'))) {
                 navigate(`${from.pathname}${from.search}`, { replace: true });
                 return;
             }
-            if (loginUser.role === 'student') {
-                navigate("/student");
-                return;
-            } else if (loginUser.role === 'teacher') {
-                navigate("/teacher");
-                return;
-            } else if (loginUser.role === 'admin') {
-                navigate("/admin");
-                return;
-            }
+            if (home) navigate(home);
         } catch (error) {
             setError(error.response?.data?.message || "Lỗi đăng nhập, vui lòng thử lại.");
         }

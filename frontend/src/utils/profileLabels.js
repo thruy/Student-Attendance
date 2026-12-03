@@ -16,7 +16,8 @@ const PROFILE_LABELS = {
         trainingSystem: 'Hệ đào tạo'
     },
     teacher: TEACHER_LABELS,
-    admin: { ...TEACHER_LABELS, title: 'quản trị viên', code: 'Mã số cán bộ' }
+    admin: { ...TEACHER_LABELS, title: 'quản trị viên', code: 'Mã số cán bộ' },
+    academic_affair: { ...TEACHER_LABELS, title: 'giáo vụ', code: 'Mã số cán bộ' }
 };
 
 export const getProfileLabels = (role) => PROFILE_LABELS[role] || TEACHER_LABELS;

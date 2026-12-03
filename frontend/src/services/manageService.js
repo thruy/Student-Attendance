@@ -1,0 +1,175 @@
+import axios from "axios";
+
+// các API quản lý dùng chung giữa admin và giáo vụ (cùng đường dẫn, khác tiền tố role)
+const createManageService = (API_URL) => {
+    //student
+    const getAllStudent = async ({ page, limit, search }) => {
+        const res = await axios.get(`${API_URL}/students`, { params: { page, limit, search }, withCredentials: true });
+        return res.data;
+    };
+
+    const getStudentDetail = async (studentId) => {
+        const res = await axios.get(`${API_URL}/students/${studentId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    const createStudent = async (payload) => {
+        const res = await axios.post(`${API_URL}/students`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const updateStudent = async (studentId, payload) => {
+        const res = await axios.put(`${API_URL}/students/${studentId}`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const resetStudentPassword = async (studentId) => {
+        const res = await axios.put(`${API_URL}/students/${studentId}/reset-password`, {}, { withCredentials: true });
+        return res.data;
+    };
+
+    const deleteStudent = async (studentId) => {
+        const res = await axios.delete(`${API_URL}/students/${studentId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    //teacher
+    const getAllTeacher = async ({ page, limit, search }) => {
+        const res = await axios.get(`${API_URL}/teachers`, { params: { page, limit, search }, withCredentials: true });
+        return res.data;
+    };
+
+    const getTeacherDetail = async (teacherId) => {
+        const res = await axios.get(`${API_URL}/teachers/${teacherId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    const createTeacher = async (payload) => {
+        const res = await axios.post(`${API_URL}/teachers`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const updateTeacher = async (teacherId, payload) => {
+        const res = await axios.put(`${API_URL}/teachers/${teacherId}`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const resetTeacherPassword = async (teacherId) => {
+        const res = await axios.put(`${API_URL}/teachers/${teacherId}/reset-password`, {}, { withCredentials: true });
+        return res.data;
+    };
+
+    const deleteTeacher = async (teacherId) => {
+        const res = await axios.delete(`${API_URL}/teachers/${teacherId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    //student face
+    // dùng trực tiếp trong <img src>, cookie đăng nhập được gửi kèm
+    const studentFacePhotoUrl = (studentId, version) =>
+        `${API_URL}/students/${studentId}/face/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`;
+
+    const deleteStudentFace = async (studentId) => {
+        const res = await axios.delete(`${API_URL}/students/${studentId}/face`, { withCredentials: true });
+        return res.data;
+    };
+
+    //class
+    const getAllClasses = async ({ page, limit, search, semester }) => {
+        const res = await axios.get(`${API_URL}/classes`, { params: { page, limit, search, semester }, withCredentials: true });
+        return res.data;
+    };
+
+    // admin: { class, attendances, qrSession }; giáo vụ: { class } (không có dữ liệu điểm danh)
+    const getClassDetail = async (classId) => {
+        const res = await axios.get(`${API_URL}/classes/${classId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    const createClass = async (payload) => {
+        const res = await axios.post(`${API_URL}/classes`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const updateClass = async (classId, payload) => {
+        const res = await axios.put(`${API_URL}/classes/${classId}`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const deleteClass = async (classId) => {
+        const res = await axios.delete(`${API_URL}/classes/${classId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    const getStudentsForClassModal = async (search = '') => {
+        const res = await axios.get(`${API_URL}/classes/students/all`, { params: { search }, withCredentials: true });
+        return res.data;
+    };
+
+    const addStudentsToClass = async (classId, studentIds) => {
+        const res = await axios.post(`${API_URL}/classes/${classId}/students`, { studentIds }, { withCredentials: true });
+        return res.data;
+    };
+
+    const removeStudentFromClass = async (classId, studentId) => {
+        const res = await axios.delete(`${API_URL}/classes/${classId}/students/${studentId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    //exam
+    const getClassExam = async (classId) => {
+        const res = await axios.get(`${API_URL}/classes/${classId}/exam`, { withCredentials: true });
+        return res.data;
+    };
+
+    const saveClassExam = async (classId, payload) => {
+        const res = await axios.put(`${API_URL}/classes/${classId}/exam`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    // updatedAt: phiên bản của bản đã tải, backend từ chối (409) nếu đã có người khác lưu
+    const deleteClassExam = async (classId, updatedAt) => {
+        const res = await axios.delete(`${API_URL}/classes/${classId}/exam`, { params: { updatedAt }, withCredentials: true });
+        return res.data;
+    };
+
+    //exam room (phòng thi)
+    const getRooms = async ({ page, limit, search, active, building }) => {
+        const res = await axios.get(`${API_URL}/rooms`, { params: { page, limit, search, active, building }, withCredentials: true });
+        return res.data;
+    };
+
+    const getRoomDetail = async (roomId, semester) => {
+        const res = await axios.get(`${API_URL}/rooms/${roomId}`, { params: { semester }, withCredentials: true });
+        return res.data;
+    };
+
+    const createRoom = async (payload) => {
+        const res = await axios.post(`${API_URL}/rooms`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const updateRoom = async (roomId, payload) => {
+        const res = await axios.put(`${API_URL}/rooms/${roomId}`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const deleteRoom = async (roomId) => {
+        const res = await axios.delete(`${API_URL}/rooms/${roomId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    return {
+        getAllStudent, getStudentDetail, updateStudent, resetStudentPassword, createStudent, deleteStudent,
+        getAllTeacher, getTeacherDetail, updateTeacher, resetTeacherPassword, createTeacher, deleteTeacher,
+        studentFacePhotoUrl, deleteStudentFace,
+
+        getAllClasses, getClassDetail, createClass, updateClass, deleteClass,
+        getStudentsForClassModal, addStudentsToClass, removeStudentFromClass,
+        getClassExam, saveClassExam, deleteClassExam,
+
+        getRooms, getRoomDetail, createRoom, updateRoom, deleteRoom
+    };
+};
+
+export default createManageService;

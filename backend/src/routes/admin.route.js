@@ -7,8 +7,10 @@ const projectController = require('../controllers/project.controller');
 const examController = require('../controllers/exam.controller');
 const examAttendanceController = require('../controllers/examAttendance.controller');
 const faceController = require('../controllers/face.controller');
+const roomController = require('../controllers/room.controller');
 const { photoUpload } = require('../middleware/upload.middleware');
 const { saveExamValidate } = require('../validation/examValidate');
+const { roomValidate } = require('../validation/roomValidate');
 const { verifyToken } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 const { editUserValidate, addUserValidate, createClassValidate, updateClassValidate } = require('../validation/adminValidate');
@@ -16,25 +18,33 @@ const { editUserValidate, addUserValidate, createClassValidate, updateClassValid
 // mọi route admin đều cần đăng nhập với role admin
 router.use(verifyToken, authorize('admin'));
 
-//students
+// quản lý sinh viên
 router.get('/students', userController.getAllUsers('student'));
 router.get('/students/:id', userController.getUserDetail('student'));
 router.put('/students/:id', editUserValidate, userController.updateUser('student'));
-router.put('/students/:id/reset-password', userController.resetPassword);
+router.put('/students/:id/reset-password', userController.resetPassword('student'));
 router.post('/students', addUserValidate, userController.createUser('student'));
 router.delete('/students/:id', userController.deleteStudent);
 router.get('/students/:id/face/photo', faceController.getStudentFacePhoto);
 router.delete('/students/:id/face', faceController.deleteStudentFace);
 
-//teacher
+// quản lý giảng viên
 router.get('/teachers', userController.getAllUsers('teacher'));
 router.get('/teachers/:id', userController.getUserDetail('teacher'));
 router.put('/teachers/:id', editUserValidate, userController.updateUser('teacher'));
-router.put('/teachers/:id/reset-password', userController.resetPassword);
+router.put('/teachers/:id/reset-password', userController.resetPassword('teacher'));
 router.post('/teachers', addUserValidate, userController.createUser('teacher'));
 router.delete('/teachers/:id', userController.deleteTeacher);
 
-//class
+// quản lý giáo vụ
+router.get('/academic-affairs', userController.getAllUsers('academic_affair'));
+router.get('/academic-affairs/:id', userController.getUserDetail('academic_affair'));
+router.put('/academic-affairs/:id', editUserValidate, userController.updateUser('academic_affair'));
+router.put('/academic-affairs/:id/reset-password', userController.resetPassword('academic_affair'));
+router.post('/academic-affairs', addUserValidate, userController.createUser('academic_affair'));
+router.delete('/academic-affairs/:id', userController.deleteAcademicAffair);
+
+// quản lý lớp học
 router.get('/classes', classController.getAllClasses);
 router.get('/classes/:classId', attendanceController.getClassAttendance);
 router.post('/classes', createClassValidate, classController.createClass);
@@ -57,7 +67,14 @@ router.delete('/classes/:classId/exam/rooms/:examCode/attendance', examAttendanc
 router.post('/classes/:classId/exam/rooms/:examCode/qr-session', examAttendanceController.startRoomQrSession);
 router.post('/classes/:classId/exam/rooms/:examCode/qr-session/end', examAttendanceController.endRoomQrSession);
 
-//project
+// quản lý phòng thi
+router.get('/rooms', roomController.getRooms);
+router.get('/rooms/:id', roomController.getRoomDetail);
+router.post('/rooms', roomValidate, roomController.createRoom);
+router.put('/rooms/:id', roomValidate, roomController.updateRoom);
+router.delete('/rooms/:id', roomController.deleteRoom);
+
+// quản lý lớp project
 router.get('/projects', projectController.getAllProjects);
 router.get('/projects/:projectId', projectController.getProjectDetail);
 router.post('/projects', projectController.createProject);

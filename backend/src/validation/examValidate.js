@@ -4,9 +4,10 @@ const { dateKeyInVN } = require('../utils/attendance');
 
 // lưu toàn bộ kết quả chia lớp thi của một lớp học
 const saveExamValidate = [
-    body('maxPerRoom')
-        .isInt({ min: 1 }).withMessage('Số sinh viên tối đa mỗi phòng phải là số nguyên dương')
-        .toInt(),
+    // phiên bản (updatedAt) của bản đã tải, null = lớp học chưa được chia lớp thi
+    body('updatedAt')
+        .optional({ values: 'null' })
+        .isISO8601().withMessage('Phiên bản danh sách lớp thi không hợp lệ'),
     body('rooms')
         .isArray({ min: 1 }).withMessage('Phải có ít nhất một lớp thi')
         .custom(rooms => {
@@ -18,10 +19,10 @@ const saveExamValidate = [
         .isString().withMessage('Mã lớp thi không hợp lệ')
         .trim()
         .notEmpty().withMessage('Mã lớp thi không được để trống'),
-    body('rooms.*.room')
-        .isString().withMessage('Phòng thi không hợp lệ')
-        .trim()
-        .notEmpty().withMessage('Phòng thi không được để trống'),
+    body('rooms.*.roomId')
+        .notEmpty().withMessage('Chưa chọn phòng thi')
+        .bail()
+        .isMongoId().withMessage('Phòng thi không hợp lệ'),
     body('rooms.*.startTime')
         .isISO8601().withMessage('Thời gian bắt đầu không hợp lệ'),
     body('rooms.*.endTime')
@@ -43,7 +44,9 @@ const saveExamValidate = [
     body('rooms.*.invigilators.*')
         .isMongoId().withMessage('Cán bộ coi thi không hợp lệ'),
     body('rooms.*.students')
-        .isArray().withMessage('Danh sách sinh viên không hợp lệ'),
+        .isArray().withMessage('Danh sách sinh viên không hợp lệ')
+        .bail()
+        .isArray({ min: 1 }).withMessage('Lớp thi chưa có sinh viên'),
     body('rooms.*.students.*')
         .isMongoId().withMessage('Sinh viên không hợp lệ'),
     validate

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Classes = require('../models/Classes');
+const { isManager } = require('./role');
 
 // thông tin lớp gửi về frontend, cls cần populate teacherId và students
 const formatClassDetail = (cls) => ({
@@ -32,9 +33,9 @@ const formatClassDetail = (cls) => ({
 
 const idOf = (ref) => String(ref?._id ?? ref);
 
-// admin: mọi lớp; giảng viên: lớp mình phụ trách; sinh viên: lớp mình học
+// admin, giáo vụ: mọi lớp; giảng viên: lớp mình phụ trách; sinh viên: lớp mình học
 const canAccessClass = (cls, user) => {
-    if (user.role === 'admin') return true;
+    if (isManager(user)) return true;
     if (user.role === 'teacher') return idOf(cls.teacherId) === String(user.userId);
     return cls.students.some(s => idOf(s) === String(user.userId));
 };

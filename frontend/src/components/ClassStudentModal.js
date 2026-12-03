@@ -1,12 +1,13 @@
 import { Modal, Button, Table, Form, Spinner, Container } from 'react-bootstrap';
 import { useEffect, useState } from 'react';
-import adminService from '../services/adminService';
+import useManageService from '../hooks/useManageService';
 import { Trash3 } from 'react-bootstrap-icons';
 import '../pages/timetable.css';
 import InfoRow from './InfoRow';
 import ClassInfoRows from './ClassInfoRows';
 
 function ClassStudentModal({ show, onHide, classInfo }) {
+    const { service } = useManageService();
     const [allStudents, setAllStudents] = useState([]);
     const [classStudents, setClassStudents] = useState([]);
     const [selectedIds, setSelectedIds] = useState([]);
@@ -28,12 +29,12 @@ function ClassStudentModal({ show, onHide, classInfo }) {
         }
         const fetchStudents = async () => {
             setLoading(true);
-            const res = await adminService.getStudentsForClassModal(search);
+            const res = await service.getStudentsForClassModal(search);
             setAllStudents(res.students);
             setLoading(false);
         };
         fetchStudents();
-    }, [show, search]);
+    }, [show, search, service]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -50,7 +51,13 @@ function ClassStudentModal({ show, onHide, classInfo }) {
 
     const handleAdd = async () => {
         if (selectedIds.length === 0) return;
-        await adminService.addStudentsToClass(classInfo.classId, selectedIds);
+        try {
+            await service.addStudentsToClass(classInfo.classId, selectedIds);
+        } catch (err) {
+            // vd: các lớp thi của lớp đã khóa hết
+            alert(err.response?.data?.message || 'Thêm sinh viên vào lớp thất bại');
+            return;
+        }
         const addedStudents = allStudents.filter(s =>
             selectedIds.includes(s._id)
         );
@@ -61,7 +68,7 @@ function ClassStudentModal({ show, onHide, classInfo }) {
 
     const handleRemove = async (studentId) => {
         try {
-            await adminService.removeStudentFromClass(classInfo.classId, studentId);
+            await service.removeStudentFromClass(classInfo.classId, studentId);
             setClassStudents(prev => prev.filter(s => s.id !== studentId));
         } catch (err) {
             alert(err.response?.data?.message || 'Xóa sinh viên khỏi lớp thất bại');

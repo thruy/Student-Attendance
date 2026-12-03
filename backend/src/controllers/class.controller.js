@@ -4,7 +4,7 @@ const Attendances = require('../models/Attendances');
 const ExamClasses = require('../models/ExamClasses');
 const { formatClassDetail, findAccessibleClass } = require('../utils/class');
 const { toDateKey } = require('../utils/attendance');
-const { isExamAttendanceLocked } = require('../utils/exam');
+const { getLockedExamCodes } = require('../utils/exam');
 
 // sinh viên được quản lý qua API thêm/xóa sinh viên riêng, không sửa qua updateClass
 const EDITABLE_CLASS_FIELDS = ['subjectCode', 'name', 'classCode', 'type', 'semester', 'teacherId', 'date', 'schedule'];
@@ -49,6 +49,17 @@ const getClassInfo = async (req, res) => {
         res.status(200).json({ classInfo: formatClassDetail(cls) });
     } catch (error) {
         res.status(500).json({ message: 'Lỗi khi lấy danh sách sinh viên', error: error.message });
+    }
+};
+
+// chi tiết lớp cho giáo vụ: cùng key `class` với API của admin nhưng không kèm dữ liệu điểm danh
+const getClassDetail = async (req, res) => {
+    try {
+        const { cls, status, message } = await findAccessibleClass(req.params.classId, req.user, { populate: true });
+        if (!cls) { return res.status(status).json({ message }); }
+        res.status(200).json({ class: formatClassDetail(cls) });
+    } catch (err) {
+        res.status(500).json({ message: 'Lỗi khi lấy thông tin lớp học', error: err.message });
     }
 };
 
@@ -221,6 +232,15 @@ const addStudentsToClass = async (req, res) => {
             return res.status(404).json({ message: 'Không tìm thấy lớp học' });
         }
 
+        // lớp thi đã khóa hết (đã điểm danh / đã thi) thì sinh viên mới không còn lớp thi nào để xếp vào
+        const exam = await ExamClasses.findOne({ classId });
+        if (exam && exam.rooms.length > 0) {
+            const lockedCodes = await getLockedExamCodes(classId, exam.rooms);
+            if (exam.rooms.every(r => lockedCodes.has(r.examCode))) {
+                return res.status(409).json({ message: 'Các lớp thi của lớp học đã khóa, không thể thêm sinh viên' });
+            }
+        }
+
         const students = await User.find({ _id: { $in: studentIds }, role: 'student' }).select('_id');
         if (students.length === 0) {
             return res.status(400).json({ message: 'Không có sinh viên hợp lệ' });
@@ -256,17 +276,17 @@ const removeStudentFromClass = async (req, res) => {
             return res.status(400).json({ message: 'Sinh viên không thuộc lớp này' });
         }
 
-        // chặn nếu sinh viên đã được điểm danh (buổi học hoặc lớp thi) hoặc đang thuộc lớp thi đã bị khóa do có điểm danh
-        const [hasRecord, inExamRoom, examLocked] = await Promise.all([
+        // chặn nếu sinh viên đã được điểm danh (buổi học hoặc lớp thi) hoặc đang thuộc lớp thi đã khóa (đã điểm danh / đã thi)
+        const [hasRecord, exam] = await Promise.all([
             Attendances.exists({ classId, records: { $elemMatch: { studentId, status: { $ne: null } } } }),
-            ExamClasses.exists({ classId, 'rooms.students': studentId }),
-            isExamAttendanceLocked(classId)
+            ExamClasses.findOne({ classId })
         ]);
         if (hasRecord) {
             return res.status(409).json({ message: 'Sinh viên đã có dữ liệu điểm danh trong lớp này, không thể xóa khỏi lớp' });
         }
-        if (inExamRoom && examLocked) {
-            return res.status(409).json({ message: 'Sinh viên đang thuộc lớp thi đã điểm danh, không thể xóa khỏi lớp' });
+        const examRoom = exam?.rooms.find(r => r.students.some(id => id.toString() === studentId));
+        if (examRoom && (await getLockedExamCodes(classId, exam.rooms)).has(examRoom.examCode)) {
+            return res.status(409).json({ message: 'Sinh viên đang thuộc lớp thi đã điểm danh hoặc đã thi, không thể xóa khỏi lớp' });
         }
 
         cls.students = cls.students.filter(id => id.toString() !== studentId);
@@ -285,7 +305,7 @@ const removeStudentFromClass = async (req, res) => {
 };
 
 module.exports = {
-    getMyTimetable, getClassInfo,
+    getMyTimetable, getClassInfo, getClassDetail,
     getAllClasses, createClass, updateClass, deleteClass,
     addStudentsToClass, removeStudentFromClass
 };

@@ -1,78 +1,104 @@
-import { Alert, Button, Card, Col, Container, Form, Row, Spinner, Table } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Container, Form, Spinner, Table } from "react-bootstrap";
+import { CalendarCheck, InfoCircle, Trash3 } from "react-bootstrap-icons";
+import Select from "react-select";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import teacherService from "../services/teacherService";
 import adminService from "../services/adminService";
+import academicAffairService from "../services/academicAffairService";
 import ClassDetailCard from "../components/ClassDetailCard";
-import ExamRoomCard from "../components/ExamRoomCard";
+import ExamRoomStudentModal from "../components/ExamRoomStudentModal";
 import {
-    compareVietnameseName, splitIntoRooms, defaultExamCode,
+    compareVietnameseName, defaultExamCode, nextExamCode, fillRooms, validateExamDraft,
     toDateTimeLocal, fromDateTimeLocal, formatExamErrors
 } from "../utils/exam";
+import './timetable.css';
 
-// khác biệt giữa trang chia lớp thi của giảng viên và admin
+// khác biệt giữa trang lớp thi của giảng viên (chỉ xem), admin và giáo vụ (giáo vụ không có điểm danh)
 const CONFIG = {
     teacher: {
         service: teacherService,
+        readOnly: true,
+        title: 'Danh sách lớp thi',
         backPath: (classId) => `/teacher/teaching/attendance/${classId}`,
         attendancePath: (classId, examCode) => `/teacher/invigilation/${classId}/${encodeURIComponent(examCode)}`
     },
     admin: {
         service: adminService,
+        readOnly: false,
+        title: 'Chia lớp thi',
         backPath: (classId) => `/admin/class/${classId}`,
         attendancePath: (classId, examCode) => `/admin/class/${classId}/exam/${encodeURIComponent(examCode)}`
+    },
+    academic_affair: {
+        service: academicAffairService,
+        readOnly: false,
+        title: 'Chia lớp thi',
+        backPath: (classId) => `/academic-affair/class/${classId}`,
+        attendancePath: null
     }
 };
 
-// role: 'teacher' | 'admin'
+// menu của react-select render ra body để không bị bảng (overflow) cắt mất
+const selectProps = {
+    menuPortalTarget: document.body,
+    styles: { menuPortal: base => ({ ...base, zIndex: 9999 }) },
+    noOptionsMessage: () => 'Không có kết quả'
+};
+
+// role: 'teacher' | 'admin' | 'academic_affair'
 function ExamRoomPage({ role }) {
-    const { service, backPath, attendancePath } = CONFIG[role];
+    const { service, readOnly, title, backPath, attendancePath } = CONFIG[role];
     const { classId } = useParams();
     const navigate = useNavigate();
     const keyRef = useRef(0);
 
     const [classInfo, setClassInfo] = useState(null);
     const [teachers, setTeachers] = useState([]);
-    const [maxPerRoom, setMaxPerRoom] = useState('');
-    const [rooms, setRooms] = useState([]);
-    const [hasSaved, setHasSaved] = useState(false);
-    // mã các lớp thi đã lưu, chỉ những lớp thi này mới mở được trang điểm danh
-    const [savedCodes, setSavedCodes] = useState(new Set());
-    // đã điểm danh lớp thi thì không được chia lại / xóa
-    const [locked, setLocked] = useState(false);
+    const [roomOptions, setRoomOptions] = useState([]);
+    const [rows, setRows] = useState([]);
+    // lớp thi đã lưu theo mã: chỉ lớp thi đã lưu mới mở được trang điểm danh,
+    // lớp thi đã khóa được gửi lại y nguyên dữ liệu gốc khi lưu
+    const [savedRooms, setSavedRooms] = useState({});
+    // updatedAt của bản đã lưu (null = chưa chia), gửi lại khi lưu/xóa để backend phát hiện người khác đã lưu xen vào
+    const [version, setVersion] = useState(null);
+    const hasSaved = version !== null;
+    // index lớp thi đang mở modal danh sách sinh viên
+    const [infoIndex, setInfoIndex] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState([]);
     const [success, setSuccess] = useState('');
 
     // key chỉ dùng cho React list, không gửi lên backend
-    const newRoom = useCallback((fields) => ({
+    const newRow = useCallback((fields) => ({
         key: keyRef.current++,
-        examCode: '', room: '', startTime: '', endTime: '', invigilators: [], students: [],
+        examCode: '', roomId: '', startTime: '', endTime: '', invigilators: [], students: [], locked: false,
         ...fields
     }), []);
 
-    // đưa kết quả đã lưu vào state, bỏ những sinh viên không còn trong lớp
-    const applyExam = useCallback((exam, classStudents) => {
-        const ids = new Set(classStudents.map(s => s.id));
-        setMaxPerRoom(exam ? String(exam.maxPerRoom) : '');
-        setRooms(exam ? exam.rooms.map(r => newRoom({
-            ...r,
-            startTime: toDateTimeLocal(r.startTime),
-            endTime: toDateTimeLocal(r.endTime),
-            students: r.students.filter(id => ids.has(id))
-        })) : []);
-        setHasSaved(!!exam);
-        setSavedCodes(new Set(exam ? exam.rooms.map(r => r.examCode) : []));
-    }, [newRoom]);
+    // đưa kết quả đã lưu vào state (bỏ sinh viên không còn trong lớp), chưa chia thì hiện 1 dòng trống
+    const applyExam = useCallback((exam, cls) => {
+        const ids = new Set(cls.students.map(s => s.id));
+        setSavedRooms(Object.fromEntries((exam?.rooms || []).map(r => [r.examCode, r])));
+        setRows(exam?.rooms.length
+            ? exam.rooms.map(r => newRow({
+                ...r,
+                startTime: toDateTimeLocal(r.startTime),
+                endTime: toDateTimeLocal(r.endTime),
+                students: r.students.filter(id => ids.has(id))
+            }))
+            : [newRow({ examCode: defaultExamCode(cls.classCode, 0) })]);
+        setVersion(exam?.updatedAt ?? null);
+    }, [newRow]);
 
     useEffect(() => {
         service.getClassExam(classId)
             .then(res => {
                 setClassInfo(res.class);
                 setTeachers(res.teachers);
-                setLocked(res.attendanceLocked);
-                applyExam(res.exam, res.class.students);
+                setRoomOptions(res.roomOptions);
+                applyExam(res.exam, res.class);
             })
             .catch(err => setErrors([err.response?.data?.message || 'Lỗi khi tải thông tin lớp thi']))
             .finally(() => setLoading(false));
@@ -80,79 +106,77 @@ function ExamRoomPage({ role }) {
 
     const students = useMemo(() => classInfo?.students || [], [classInfo]);
     const studentMap = useMemo(() => Object.fromEntries(students.map(s => [s.id, s])), [students]);
+    const roomMap = useMemo(() => Object.fromEntries(roomOptions.map(r => [r._id, r])), [roomOptions]);
+    const teacherOptions = useMemo(() => teachers.map(t => ({ value: t._id, label: `${t.name} (${t.code})` })), [teachers]);
     const unassigned = useMemo(() => {
-        const assigned = new Set(rooms.flatMap(r => r.students));
+        const assigned = new Set(rows.flatMap(r => r.students));
         return students.filter(s => !assigned.has(s.id)).sort(compareVietnameseName);
-    }, [students, rooms]);
+    }, [students, rows]);
+    const hasLocked = rows.some(r => r.locked);
 
     const showErrors = (list) => { setSuccess(''); setErrors(list); };
 
-    // chia đều theo thứ tự abc, giữ lại thông tin phòng/thời gian/cán bộ coi thi đã nhập theo thứ tự lớp thi
-    const handleSplit = () => {
-        const limit = Number(maxPerRoom);
-        if (!Number.isInteger(limit) || limit < 1) {
-            return showErrors(['Số sinh viên tối đa mỗi phòng phải là số nguyên dương']);
-        }
-        if (students.length === 0) {
-            return showErrors(['Lớp học chưa có sinh viên nào']);
-        }
-        if (rooms.length > 0 && !window.confirm('Danh sách sinh viên trong các lớp thi sẽ được chia lại từ đầu. Tiếp tục?')) return;
-
-        const groups = splitIntoRooms(students, limit);
-        setRooms(prev => groups.map((group, i) => newRoom({
-            ...prev[i],
-            examCode: prev[i]?.examCode || defaultExamCode(classInfo.classCode, i),
-            students: group
-        })));
-        setErrors([]);
-        setSuccess('');
+    const updateRow = (index, field, value) => {
+        setRows(prev => prev.map((r, i) => (i === index ? { ...r, [field]: value } : r)));
     };
 
-    const updateRoom = (index, field, value) => {
-        setRooms(prev => prev.map((r, i) => (i === index ? { ...r, [field]: value } : r)));
+    // đổi phòng ở bất kỳ dòng nào thì xếp lại toàn bộ sinh viên theo sức chứa mới
+    const changeRoom = (index, roomId) => {
+        setRows(prev => fillRooms(students, prev.map((r, i) => (i === index ? { ...r, roomId } : r)), roomMap));
     };
 
-    // target: chỉ số lớp thi đích, 'none' = bỏ khỏi mọi lớp thi
+    const addRow = () => {
+        setRows(prev => [...prev, newRow({ examCode: nextExamCode(classInfo.classCode, prev) })]);
+    };
+
+    // xóa một lớp thi rồi xếp lại sinh viên vào các lớp thi còn lại
+    const removeRow = (index) => {
+        setRows(prev => {
+            const rest = prev.filter((_, i) => i !== index);
+            return rest.length
+                ? fillRooms(students, rest, roomMap)
+                : [newRow({ examCode: defaultExamCode(classInfo.classCode, 0) })];
+        });
+    };
+
+    // target: chỉ số lớp thi đích, 'none' = bỏ khỏi mọi lớp thi; không chuyển vào/ra lớp thi đã khóa
     const moveStudent = (studentId, target) => {
         if (target === '') return;
-        setRooms(prev => prev.map((r, i) => {
+        setRows(prev => prev.map((r, i) => {
+            if (r.locked) return r;
             const ids = r.students.filter(id => id !== studentId);
             if (String(i) === target) ids.push(studentId);
             return { ...r, students: ids };
         }));
     };
 
-    const addRoom = () => {
-        setRooms(prev => [...prev, newRoom({ examCode: defaultExamCode(classInfo.classCode, prev.length) })]);
-    };
-
-    const removeRoom = (index) => {
-        if (rooms[index].students.length > 0
-            && !window.confirm('Sinh viên trong lớp thi này sẽ chuyển về danh sách chưa xếp lớp thi. Tiếp tục?')) return;
-        setRooms(prev => prev.filter((_, i) => i !== index));
-    };
-
     const handleSave = async () => {
-        if (rooms.length === 0) return showErrors(['Chưa có lớp thi nào để lưu']);
-        if (unassigned.length > 0
-            && !window.confirm(`Còn ${unassigned.length} sinh viên chưa được xếp lớp thi. Vẫn lưu?`)) return;
+        const draftErrors = validateExamDraft(rows, unassigned.length, roomMap);
+        if (draftErrors.length) return showErrors(draftErrors);
 
         const payload = {
-            maxPerRoom: Number(maxPerRoom),
-            rooms: rooms.map(r => ({
-                examCode: r.examCode,
-                room: r.room,
-                startTime: fromDateTimeLocal(r.startTime),
-                endTime: fromDateTimeLocal(r.endTime),
-                invigilators: r.invigilators,
-                students: r.students
-            }))
+            updatedAt: version,
+            rooms: rows.map(r => {
+                const saved = savedRooms[r.examCode];
+                if (r.locked && saved) {
+                    const { locked, ...original } = saved;
+                    return original;
+                }
+                return {
+                    examCode: r.examCode.trim(),
+                    roomId: r.roomId,
+                    startTime: fromDateTimeLocal(r.startTime),
+                    endTime: fromDateTimeLocal(r.endTime),
+                    invigilators: r.invigilators,
+                    students: r.students
+                };
+            })
         };
 
         try {
             setSaving(true);
             const res = await service.saveClassExam(classId, payload);
-            applyExam(res.exam, students);
+            applyExam(res.exam, classInfo);
             setErrors([]);
             setSuccess(res.message);
         } catch (err) {
@@ -162,12 +186,21 @@ function ExamRoomPage({ role }) {
         }
     };
 
-    const handleDelete = async () => {
-        if (!window.confirm('Bạn có chắc chắn muốn xóa toàn bộ danh sách lớp thi đã lưu không?')) return;
+    // đã lưu thì xóa trên server, chưa lưu thì chỉ xóa bản nháp; bảng trở về 1 dòng trống
+    const handleClear = async () => {
+        const message = hasSaved
+            ? 'Bạn có chắc chắn muốn xóa toàn bộ danh sách lớp thi đã lưu không?'
+            : 'Xóa toàn bộ danh sách lớp thi đang chia?';
+        if (!window.confirm(message)) return;
+        if (!hasSaved) {
+            applyExam(null, classInfo);
+            setErrors([]);
+            return;
+        }
         try {
             setSaving(true);
-            const res = await service.deleteClassExam(classId);
-            applyExam(null, students);
+            const res = await service.deleteClassExam(classId, version);
+            applyExam(null, classInfo);
             setErrors([]);
             setSuccess(res.message);
         } catch (err) {
@@ -189,33 +222,119 @@ function ExamRoomPage({ role }) {
     return (
         <ClassDetailCard classInfo={classInfo}>
             <Container className="mt-4">
-                <h5 className="fw-bold">Chia lớp thi</h5>
-                {locked && (
-                    <Alert variant="info">Lớp thi đã được điểm danh, không thể chia lại hoặc xóa danh sách lớp thi.</Alert>
-                )}
-                <Row className="align-items-end g-3">
-                    <Col md={4}>
-                        <Form.Label>Số sinh viên tối đa mỗi phòng</Form.Label>
-                        <Form.Control type="number" min={1} value={maxPerRoom} onChange={(e) => setMaxPerRoom(e.target.value)} disabled={locked} />
-                    </Col>
-                    <Col md="auto">
-                        <Button variant="dark" onClick={handleSplit} disabled={locked}>Chia lớp thi</Button>
-                    </Col>
-                    <Col className="text-muted">
-                        Lớp có {students.length} sinh viên{rooms.length > 0 && `, đang chia thành ${rooms.length} lớp thi`}
-                    </Col>
-                </Row>
+                <h5 className="fw-bold">{title}</h5>
+                <div className="text-muted mb-2">
+                    Lớp có {students.length} sinh viên, {rows.length} lớp thi
+                    {hasLocked && '. Lớp thi đã điểm danh hoặc đã thi bị khóa, không thể sửa hay xóa'}
+                </div>
 
                 {errors.length > 0 && (
-                    <Alert variant="danger" className="mt-3" dismissible onClose={() => setErrors([])}>
+                    <Alert variant="danger" dismissible onClose={() => setErrors([])}>
                         {errors.map((e, i) => <div key={i}>{e}</div>)}
                     </Alert>
                 )}
                 {success && (
-                    <Alert variant="success" className="mt-3" dismissible onClose={() => setSuccess('')}>{success}</Alert>
+                    <Alert variant="success" dismissible onClose={() => setSuccess('')}>{success}</Alert>
                 )}
 
-                {unassigned.length > 0 && rooms.length > 0 && (
+                {readOnly && !hasSaved && <Alert variant="info">Lớp học chưa được chia lớp thi.</Alert>}
+
+                {(!readOnly || hasSaved) && (
+                    <>
+                        <Table bordered hover responsive className="timetable-table">
+                            <thead>
+                                <tr>
+                                    <th style={{ minWidth: '150px' }}>Mã lớp thi</th>
+                                    <th style={{ minWidth: '220px' }}>Lớp thi</th>
+                                    <th style={{ minWidth: '90px' }}>Sức chứa</th>
+                                    <th style={{ minWidth: '190px' }}>Bắt đầu</th>
+                                    <th style={{ minWidth: '190px' }}>Kết thúc</th>
+                                    <th style={{ minWidth: '260px' }}>Cán bộ coi thi</th>
+                                    <th style={{ minWidth: '140px' }}>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((row, index) => {
+                                    const disabled = readOnly || row.locked;
+                                    const room = roomMap[row.roomId];
+                                    const overCapacity = room && row.students.length > room.capacity;
+                                    // phòng đã tắt hoạt động chỉ còn hiện ở dòng đang dùng nó
+                                    const options = roomOptions
+                                        .filter(r => r.active || r._id === row.roomId)
+                                        .map(r => ({ value: r._id, label: `${r.name}` }));
+                                    return (
+                                        <tr key={row.key}>
+                                            <td>
+                                                <Form.Control size="sm" value={row.examCode} disabled={disabled}
+                                                    onChange={(e) => updateRow(index, 'examCode', e.target.value)} />
+                                                {row.locked && <Badge bg="secondary" className="mt-1">Đã khóa</Badge>}
+                                            </td>
+                                            <td>
+                                                <Select
+                                                    {...selectProps}
+                                                    placeholder="Chọn phòng thi"
+                                                    options={options}
+                                                    value={options.find(o => o.value === row.roomId) || null}
+                                                    onChange={(option) => changeRoom(index, option?.value || '')}
+                                                    isDisabled={disabled}
+                                                />
+                                            </td>
+                                            <td className={`text-center ${overCapacity ? 'text-danger fw-bold' : ''}`}>
+                                                {room ? `${row.students.length}/${room.capacity}` : '-'}
+                                            </td>
+                                            <td>
+                                                <Form.Control size="sm" type="datetime-local" value={row.startTime} disabled={disabled}
+                                                    onChange={(e) => updateRow(index, 'startTime', e.target.value)} />
+                                            </td>
+                                            <td>
+                                                <Form.Control size="sm" type="datetime-local" value={row.endTime} disabled={disabled}
+                                                    onChange={(e) => updateRow(index, 'endTime', e.target.value)} />
+                                            </td>
+                                            <td>
+                                                <Select
+                                                    {...selectProps}
+                                                    isMulti
+                                                    placeholder="Chọn cán bộ coi thi"
+                                                    options={teacherOptions}
+                                                    value={teacherOptions.filter(o => row.invigilators.includes(o.value))}
+                                                    onChange={(selected) => updateRow(index, 'invigilators', selected.map(o => o.value))}
+                                                    isDisabled={disabled}
+                                                />
+                                            </td>
+                                            <td>
+                                                <div className="action-icons">
+                                                    <Button variant="link" className="icon-btn info" title="Danh sách sinh viên"
+                                                        disabled={!row.roomId || !row.startTime || !row.endTime}
+                                                        onClick={() => setInfoIndex(index)}>
+                                                        <InfoCircle />
+                                                    </Button>
+                                                    {attendancePath && (
+                                                        <Button variant="link" className="icon-btn edit" title="Điểm danh"
+                                                            disabled={!savedRooms[row.examCode]}
+                                                            onClick={() => navigate(attendancePath(classId, row.examCode))}>
+                                                            <CalendarCheck />
+                                                        </Button>
+                                                    )}
+                                                    {!readOnly && (
+                                                        <Button variant="link" className="icon-btn delete" title="Xóa lớp thi"
+                                                            disabled={row.locked} onClick={() => removeRow(index)}>
+                                                            <Trash3 />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </Table>
+                        {!readOnly && (
+                            <Button variant="outline-dark" size="sm" onClick={addRow}>Thêm phòng thi</Button>
+                        )}
+                    </>
+                )}
+
+                {unassigned.length > 0 && (!readOnly || hasSaved) && (
                     <Card className="mt-4" border="warning">
                         <Card.Header className="fw-bold">Chưa xếp lớp thi ({unassigned.length} sinh viên)</Card.Header>
                         <Card.Body>
@@ -223,9 +342,9 @@ function ExamRoomPage({ role }) {
                                 <thead>
                                     <tr>
                                         <th style={{ width: '60px' }}>STT</th>
-                                        <th>Họ tên</th>
-                                        <th>MSSV</th>
-                                        <th style={{ width: '260px' }}>Xếp vào lớp thi</th>
+                                        <th>Tên sinh viên</th>
+                                        <th>Mã sinh viên</th>
+                                        {!readOnly && <th style={{ width: '260px' }}>Xếp vào lớp thi</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -234,14 +353,16 @@ function ExamRoomPage({ role }) {
                                             <td className="text-center">{i + 1}</td>
                                             <td>{student.name}</td>
                                             <td className="text-center">{student.code}</td>
-                                            <td>
-                                                <Form.Select size="sm" value="" onChange={(e) => moveStudent(student.id, e.target.value)} disabled={locked}>
-                                                    <option value="">-- Chọn --</option>
-                                                    {rooms.map((r, j) => (
-                                                        <option key={r.key} value={j}>Lớp thi {j + 1}{r.examCode ? ` (${r.examCode})` : ''}</option>
-                                                    ))}
-                                                </Form.Select>
-                                            </td>
+                                            {!readOnly && (
+                                                <td>
+                                                    <Form.Select size="sm" value="" onChange={(e) => moveStudent(student.id, e.target.value)}>
+                                                        <option value="">-- Chọn --</option>
+                                                        {rows.map((r, j) => !r.locked && (
+                                                            <option key={r.key} value={j}>Lớp thi {j + 1}{r.examCode ? ` (${r.examCode})` : ''}</option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </td>
+                                            )}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -250,36 +371,29 @@ function ExamRoomPage({ role }) {
                     </Card>
                 )}
 
-                {rooms.map((room, index) => (
-                    <ExamRoomCard
-                        key={room.key}
-                        index={index}
-                        room={room}
-                        rooms={rooms}
-                        studentMap={studentMap}
-                        teachers={teachers}
-                        maxPerRoom={Number(maxPerRoom)}
-                        readOnly={locked}
-                        onChange={(field, value) => updateRoom(index, field, value)}
-                        onMoveStudent={moveStudent}
-                        onRemove={() => removeRoom(index)}
-                        onOpenAttendance={savedCodes.has(room.examCode)
-                            ? () => navigate(attendancePath(classId, room.examCode))
-                            : undefined}
-                    />
-                ))}
-
                 <div className="d-flex gap-2 mt-4">
                     <Button variant="outline-dark" onClick={() => navigate(backPath(classId))}>Quay lại</Button>
-                    {rooms.length > 0 && !locked && <Button variant="outline-dark" onClick={addRoom}>Thêm lớp thi</Button>}
-                    <div className="ms-auto d-flex gap-2">
-                        {hasSaved && <Button variant="outline-danger" onClick={handleDelete} disabled={saving || locked}>Xóa danh sách lớp thi</Button>}
-                        <Button variant="dark" onClick={handleSave} disabled={saving || locked || rooms.length === 0}>
-                            {saving ? 'Đang lưu...' : 'Lưu'}
-                        </Button>
-                    </div>
+                    {!readOnly && (
+                        <div className="ms-auto d-flex gap-2">
+                            <Button variant="outline-danger" onClick={handleClear} disabled={saving || hasLocked}>Xóa danh sách</Button>
+                            <Button variant="dark" onClick={handleSave} disabled={saving}>
+                                {saving ? 'Đang lưu...' : 'Lưu'}
+                            </Button>
+                        </div>
+                    )}
                 </div>
             </Container>
+
+            <ExamRoomStudentModal
+                show={infoIndex !== null}
+                onHide={() => setInfoIndex(null)}
+                index={infoIndex}
+                rows={rows}
+                studentMap={studentMap}
+                roomMap={roomMap}
+                readOnly={readOnly || !!rows[infoIndex]?.locked}
+                onMoveStudent={moveStudent}
+            />
         </ClassDetailCard>
     );
 }

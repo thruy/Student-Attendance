@@ -7,6 +7,7 @@ const {
     todayInVN, toDateKey, parseLocation, hasLocation, distanceInMeters,
     activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords
 } = require('../utils/attendance');
+const { roomCodeOf } = require('../utils/exam');
 
 // các handler trong file này chỉ làm việc với buổi học, phiên điểm danh lớp thi có examCode riêng
 const CLASS_SESSION = { examCode: null };
@@ -152,7 +153,7 @@ const findQrAttendance = async (token, studentId) => {
     if (!cls) return { status: 404, message: 'Không tìm thấy lớp học' };
 
     if (attendance.examCode) {
-        const exam = await ExamClasses.findOne({ classId: attendance.classId });
+        const exam = await ExamClasses.findOne({ classId: attendance.classId }).populate('rooms.roomId', 'code name');
         const room = exam?.rooms.find(r => r.examCode === attendance.examCode);
         if (!room) return { status: 404, message: 'Không tìm thấy lớp thi' };
         if (!room.students.some(id => String(id) === String(studentId))) {
@@ -188,7 +189,7 @@ const getQrSessionInfo = async (req, res) => {
                 requiresLocation: hasLocation(attendance),
                 alreadyCheckedIn: record?.status === 'yes',
                 exam: room
-                    ? { examCode: room.examCode, room: room.room, startTime: room.startTime, endTime: room.endTime }
+                    ? { examCode: room.examCode, room: roomCodeOf(room), startTime: room.startTime, endTime: room.endTime }
                     : null
             }
         });

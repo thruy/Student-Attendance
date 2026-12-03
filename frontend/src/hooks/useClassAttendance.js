@@ -21,13 +21,14 @@ const buildAttendanceMap = (attendances) => {
 };
 
 // tải thông tin lớp + các phiên điểm danh, fetchData phải ổn định (bọc bằng useCallback)
+// API của giáo vụ không trả attendances thì coi như chưa có phiên điểm danh
 export function useClassAttendance(fetchData) {
     const [data, setData] = useState({ classInfo: null, attendances: [], qrSession: null });
     const [loading, setLoading] = useState(true);
 
     const loadData = useCallback(async () => {
         const res = await fetchData();
-        setData({ classInfo: res.class, attendances: res.attendances, qrSession: res.qrSession || null });
+        setData({ classInfo: res.class, attendances: res.attendances || [], qrSession: res.qrSession || null });
     }, [fetchData]);
 
     useEffect(() => {

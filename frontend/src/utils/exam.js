@@ -16,28 +16,59 @@ export const compareVietnameseName = (a, b) => {
         || String(a.code).localeCompare(String(b.code));
 };
 
-// chia đều sinh viên: số phòng = ceil(n / maxPerRoom), các phòng chênh nhau tối đa 1 sinh viên
-// trả về mảng các nhóm id sinh viên
-export const splitIntoRooms = (students, maxPerRoom) => {
-    const sorted = [...students].sort(compareVietnameseName);
-    const n = sorted.length;
-    if (n === 0) return [];
+export const defaultExamCode = (classCode, index) => `${classCode}-${String(index + 1).padStart(2, '0')}`;
 
-    const roomCount = Math.ceil(n / maxPerRoom);
-    const base = Math.floor(n / roomCount);
-    const extra = n % roomCount;
-
-    const groups = [];
-    let start = 0;
-    for (let i = 0; i < roomCount; i++) {
-        const size = base + (i < extra ? 1 : 0);
-        groups.push(sorted.slice(start, start + size).map(s => s.id));
-        start += size;
-    }
-    return groups;
+// mã mặc định cho lớp thi mới: số thứ tự nhỏ nhất chưa được dùng
+export const nextExamCode = (classCode, rows) => {
+    const used = new Set(rows.map(r => r.examCode.trim()));
+    let index = 0;
+    while (used.has(defaultExamCode(classCode, index))) index++;
+    return defaultExamCode(classCode, index);
 };
 
-export const defaultExamCode = (classCode, index) => `${classCode}-${String(index + 1).padStart(2, '0')}`;
+// xếp sinh viên theo thứ tự abc, lần lượt từ trên xuống vào các lớp thi chưa khóa, mỗi lớp thi lấy đủ sức chứa phòng đã chọn
+// lớp thi đã khóa giữ nguyên; dòng chưa chọn phòng không nhận sinh viên; sinh viên dư ra là chưa xếp lớp thi
+// roomMap: roomId -> phòng thi
+export const fillRooms = (students, rows, roomMap) => {
+    const lockedIds = new Set(rows.filter(r => r.locked).flatMap(r => r.students));
+    const queue = students.filter(s => !lockedIds.has(s.id)).sort(compareVietnameseName).map(s => s.id);
+    let start = 0;
+    return rows.map(r => {
+        if (r.locked) return r;
+        const ids = queue.slice(start, start + (roomMap[r.roomId]?.capacity || 0));
+        start += ids.length;
+        return { ...r, students: ids };
+    });
+};
+
+// kiểm tra trước khi lưu, trả về danh sách lỗi (rỗng = hợp lệ); lớp thi đã khóa chỉ kiểm tra mã
+export const validateExamDraft = (rows, unassignedCount, roomMap) => {
+    const errors = [];
+    const codes = rows.map(r => r.examCode.trim());
+    rows.forEach((r, i) => {
+        const label = `Lớp thi ${i + 1}`;
+        if (!codes[i]) errors.push(`${label}: mã lớp thi không được để trống`);
+        else if (codes.indexOf(codes[i]) !== i) errors.push(`${label}: mã lớp thi ${codes[i]} bị trùng`);
+        if (r.locked) return;
+
+        const room = roomMap[r.roomId];
+        if (!room) errors.push(`${label}: chưa chọn phòng thi`);
+        if (!r.startTime || !r.endTime) {
+            errors.push(`${label}: chưa nhập thời gian bắt đầu và kết thúc`);
+        } else if (new Date(r.startTime) >= new Date(r.endTime)) {
+            errors.push(`${label}: thời gian bắt đầu phải trước thời gian kết thúc`);
+        }
+        if (r.students.length === 0) {
+            errors.push(`${label}: lớp thi chưa có sinh viên`);
+        } else if (room && r.students.length > room.capacity) {
+            errors.push(`${label}: số sinh viên (${r.students.length}) vượt quá sức chứa phòng ${room.code} (${room.capacity})`);
+        }
+    });
+    if (unassignedCount > 0) {
+        errors.push(`Còn ${unassignedCount} sinh viên chưa được xếp lớp thi, cần thêm phòng thi hoặc chuyển sinh viên`);
+    }
+    return errors;
+};
 
 const pad = (n) => String(n).padStart(2, '0');
 

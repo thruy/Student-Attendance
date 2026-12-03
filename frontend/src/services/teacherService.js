@@ -26,18 +26,9 @@ const endQrSession = async (classId) => {
     return response.data;
 }
 
+// giảng viên chỉ xem danh sách lớp thi, không chia lớp thi
 const getClassExam = async (classId) => {
     const response = await axios.get(`${API_URL}/timetable/${classId}/exam`, { withCredentials: true });
-    return response.data;
-}
-
-const saveClassExam = async (classId, payload) => {
-    const response = await axios.put(`${API_URL}/timetable/${classId}/exam`, payload, { withCredentials: true });
-    return response.data;
-}
-
-const deleteClassExam = async (classId) => {
-    const response = await axios.delete(`${API_URL}/timetable/${classId}/exam`, { withCredentials: true });
     return response.data;
 }
 
@@ -110,7 +101,7 @@ const updateTitleForStudent = async (projectId, studentId, title) => {
 
 const teacherService = {
     getTeacherTimetable, getAttendancePageData, saveAttendance, startQrSession, endQrSession,
-    getClassExam, saveClassExam, deleteClassExam,
+    getClassExam,
     getMyInvigilations, getExamRoomAttendance, saveExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn,
     getAllProjects, getProjectDetail, uploadReport, gradeStudent, updateTitleForStudent
 };

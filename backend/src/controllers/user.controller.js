@@ -23,6 +23,14 @@ const ROLES = {
         label: 'giảng viên',
         codeLabel: 'Mã giảng viên',
         editableFields: ['name', 'code', 'email', 'dob', 'gender', 'ethnic', 'school', 'branch', 'trainingSystem', 'hometown', 'identificationNumber', 'phone']
+    },
+    // giáo vụ, chỉ admin quản lý
+    academic_affair: {
+        listKey: 'academicAffairs',
+        detailKey: 'academicAffair',
+        label: 'giáo vụ',
+        codeLabel: 'Mã cán bộ',
+        editableFields: ['name', 'code', 'email', 'dob', 'gender', 'ethnic', 'school', 'branch', 'trainingSystem', 'hometown', 'identificationNumber', 'phone']
     }
 };
 
@@ -201,12 +209,14 @@ const getUsersForModal = (role) => async (req, res) => {
     }
 };
 
-const resetPassword = async (req, res) => {
+// chỉ reset được tài khoản đúng role của route
+const resetPassword = (role) => async (req, res) => {
+    const { label } = ROLES[role];
     try {
         const { id } = req.params;
-        const user = await User.findOne({ _id: id });
+        const user = await User.findOne({ _id: id, role });
         if (!user) {
-            return res.status(404).json({ message: 'Không tìm thấy người dùng' });
+            return res.status(404).json({ message: `Không tìm thấy ${label}` });
         }
 
         const salt = await bcrypt.genSalt(10);
@@ -283,7 +293,21 @@ const deleteTeacher = async (req, res) => {
     }
 };
 
+// xóa giáo vụ: không có dữ liệu nào phụ thuộc vào tài khoản giáo vụ
+const deleteAcademicAffair = async (req, res) => {
+    try {
+        const result = await User.deleteOne({ _id: req.params.id, role: 'academic_affair' });
+        if (result.deletedCount === 0) {
+            return res.status(404).json({ message: 'Không tìm thấy giáo vụ' });
+        }
+        res.status(200).json({ message: 'Đã xóa giáo vụ' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
+
 module.exports = {
     getAllUsers, getUserDetail, createUser, updateUser, getUsersForModal,
-    resetPassword, deleteStudent, deleteTeacher
+    resetPassword, deleteStudent, deleteTeacher, deleteAcademicAffair
 };

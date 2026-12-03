@@ -5,16 +5,24 @@ import { useNavigate } from "react-router-dom";
 import { useState } from 'react';
 import ChangePasswordModal from './ChangePassword';
 import { Calendar2Check } from 'react-bootstrap-icons';
+import { ROLE_HOME } from '../utils/role';
 import './navbar.css';
 
-// đường dẫn tương đối so với /<role>
+// đường dẫn tương đối so với trang chủ của role (ROLE_HOME)
 const NAV_LINKS = {
     admin: [
         { to: 'student', label: 'Sinh viên' },
         { to: 'teacher', label: 'Giảng viên' },
+        { to: 'academic-affair', label: 'Giáo vụ' },
         { to: 'class', label: 'Lớp học' },
+        { to: 'room', label: 'Phòng thi' },
         { to: 'project', label: 'Đồ án' },
-        { to: 'scholarship', label: 'Học bổng' }
+    ],
+    academic_affair: [
+        { to: 'student', label: 'Sinh viên' },
+        { to: 'teacher', label: 'Giảng viên' },
+        { to: 'class', label: 'Lớp học' },
+        { to: 'room', label: 'Phòng thi' }
     ],
     teacher: [
         { to: 'teaching', label: 'Giảng dạy' },
@@ -36,7 +44,7 @@ const NavBar = () => {
     const { logout, user, role } = useAuth();
     const navigate = useNavigate();
     const [showChangePassword, setShowChangePassword] = useState(false);
-    const basePath = `/${role}`;
+    const basePath = ROLE_HOME[role] || '/';
 
     const handleLogout = async () => {
         await logout();

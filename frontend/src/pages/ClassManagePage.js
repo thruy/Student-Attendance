@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import adminService from '../services/adminService';
+import useManageService from '../hooks/useManageService';
 import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup, Pagination, FormLabel } from 'react-bootstrap';
 import { Trash3, Pen, InfoCircle, JournalPlus, Search, PersonFillGear } from 'react-bootstrap-icons'
 import { useNavigate } from 'react-router-dom';
@@ -10,6 +10,7 @@ import './timetable.css';
 import { formatSchedule } from '../utils/schedule';
 
 function ClassManagePage() {
+    const { service, basePath } = useManageService();
     const [classes, setClasses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -31,7 +32,7 @@ function ClassManagePage() {
     useEffect(() => {
         const fetchClasses = async () => {
             try {
-                const res = await adminService.getAllClasses({
+                const res = await service.getAllClasses({
                     page,
                     limit,
                     search,
@@ -47,7 +48,7 @@ function ClassManagePage() {
         };
 
         fetchClasses();
-    }, [limit, page, search, selectedSemester]);
+    }, [service, limit, page, search, selectedSemester]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -60,18 +61,18 @@ function ClassManagePage() {
 
     useEffect(() => {
         const fetchAllTeacher = async () => {
-            const data = await adminService.getAllTeacher({ page: 1, limit1, search: '' });
+            const data = await service.getAllTeacher({ page: 1, limit1, search: '' });
             setTeachers(data.teachers);
         }
 
         fetchAllTeacher();
-    }, [limit1]);
+    }, [service, limit1]);
 
     const handleCreateClass = async (form) => {
         try {
-            await adminService.createClass(form);
+            await service.createClass(form);
             setShowAdd(false);
-            const res = await adminService.getAllClasses({ page, limit, search });
+            const res = await service.getAllClasses({ page, limit, search });
             setClasses(res.classes);
         } catch (err) {
             alert(err.response?.data?.message || "Lỗi tạo lớp");
@@ -79,22 +80,22 @@ function ClassManagePage() {
     };
 
     const handleEditClass = async (cls) => {
-        const data = await adminService.getClassDetail(cls._id);
+        const data = await service.getClassDetail(cls._id);
         setChosenClass(data.class);
         setShowEdit(true);
     }
 
     const handleAddStudentToClass = async (cls) => {
-        const data = await adminService.getClassDetail(cls._id);
+        const data = await service.getClassDetail(cls._id);
         setChosenClass(data.class);
         setShowAddStudents(true);
     }
 
     const handleUpdateClass = async (id, data) => {
         try {
-            await adminService.updateClass(id, data);
+            await service.updateClass(id, data);
             setShowEdit(false);
-            const res = await adminService.getAllClasses({ page, limit, search });
+            const res = await service.getAllClasses({ page, limit, search });
             setClasses(res.classes);
         } catch (err) {
             setError(err.response?.data?.message || 'Lỗi khi cập nhật thông tin sinh viên')
@@ -106,8 +107,8 @@ function ClassManagePage() {
         if (!confirmDelete) return;
         try {
             setLoading(true);
-            await adminService.deleteClass(classId);
-            const res = await adminService.getAllClasses({ page, limit, search });
+            await service.deleteClass(classId);
+            const res = await service.getAllClasses({ page, limit, search });
             setClasses(res.classes);
             alert('Xóa lớp học thành công');
         } catch (err) {
@@ -180,7 +181,7 @@ function ClassManagePage() {
                                 <td>{formatSchedule(cls.schedule)}</td>
                                 <td className='text-center'>
                                     <div className="action-icons">
-                                        <Button variant='link' className="icon-btn info" onClick={() => navigate(`/admin/class/${cls._id}`)}><InfoCircle /></Button>
+                                        <Button variant='link' className="icon-btn info" onClick={() => navigate(`${basePath}/class/${cls._id}`)}><InfoCircle /></Button>
                                         <Button variant='link' className="icon-btn edit" onClick={() => handleEditClass(cls)}><Pen /></Button>
                                         <Button variant='link' className='icon-btn manage' onClick={() => handleAddStudentToClass(cls)}><PersonFillGear /></Button>
                                         <Button variant='link' className="icon-btn delete" onClick={() => handleDeleteClass(cls._id)}><Trash3 /></Button>

@@ -3,11 +3,13 @@ const mongoose = require('mongoose');
 const examRoomSchema = new mongoose.Schema({
     examCode: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
 
-    room: {
-        type: String,
+    roomId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Room',
         required: true
     },
 
@@ -42,12 +44,6 @@ const examClassesSchema = new mongoose.Schema({
         unique: true
     },
 
-    maxPerRoom: {
-        type: Number,
-        required: true,
-        min: 1
-    },
-
     rooms: [examRoomSchema],
 
     updatedBy: {
@@ -58,7 +54,16 @@ const examClassesSchema = new mongoose.Schema({
     timestamps: true
 });
 
+// unique multikey chỉ chặn trùng giữa các document, trùng trong cùng rooms[] do validator chặn
+// partial để các document có rooms rỗng không đụng nhau
+examClassesSchema.index(
+    { 'rooms.examCode': 1 },
+    { unique: true, partialFilterExpression: { 'rooms.examCode': { $exists: true } } }
+);
 // sinh viên tra cứu lớp thi của mình
 examClassesSchema.index({ 'rooms.students': 1 });
+// lịch coi thi của giảng viên, kiểm tra trùng lịch, chi tiết phòng thi
+examClassesSchema.index({ 'rooms.invigilators': 1 });
+examClassesSchema.index({ 'rooms.roomId': 1 });
 
 module.exports = mongoose.model('ExamClasses', examClassesSchema);

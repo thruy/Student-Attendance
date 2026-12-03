@@ -1,84 +1,8 @@
 import axios from "axios";
+import createManageService from "./manageService";
 const API_URL = 'http://localhost:8000/api/admin';
 
-//student
-const getAllStudent = async ({ page, limit, search }) => {
-    const res = await axios.get(`${API_URL}/students`, { params: { page, limit, search }, withCredentials: true });
-    return res.data;
-}
-
-const getStudentDetail = async (studentId) => {
-    const res = await axios.get(`${API_URL}/students/${studentId}`, { withCredentials: true });
-    return res.data;
-};
-
-const createStudent = async (payload) => {
-    const res = await axios.post(`${API_URL}/students`, payload, { withCredentials: true });
-    return res.data;
-};
-
-const updateStudent = async (studentId, payload) => {
-    const res = await axios.put(`${API_URL}/students/${studentId}`, payload, { withCredentials: true });
-    return res.data;
-}
-
-const resetStudentPassword = async (studentId) => {
-    const res = await axios.put(`${API_URL}/students/${studentId}/reset-password`, {}, { withCredentials: true });
-    return res.data;
-};
-
-const deleteStudent = async (studentId) => {
-    const res = await axios.delete(`${API_URL}/students/${studentId}`, { withCredentials: true });
-    return res.data;
-};
-
-//teacher 
-const getAllTeacher = async ({ page, limit, search }) => {
-    const res = await axios.get(`${API_URL}/teachers`, { params: { page, limit, search }, withCredentials: true });
-    return res.data;
-}
-
-const getTeacherDetail = async (teacherId) => {
-    const res = await axios.get(`${API_URL}/teachers/${teacherId}`, { withCredentials: true });
-    return res.data;
-};
-
-const createTeacher = async (payload) => {
-    const res = await axios.post(`${API_URL}/teachers`, payload, { withCredentials: true });
-    return res.data;
-};
-
-const updateTeacher = async (teacherId, payload) => {
-    const res = await axios.put(`${API_URL}/teachers/${teacherId}`, payload, { withCredentials: true });
-    return res.data;
-}
-
-const resetTeacherPassword = async (teacherId) => {
-    const res = await axios.put(`${API_URL}/teachers/${teacherId}/reset-password`, {}, { withCredentials: true });
-    return res.data;
-};
-
-const deleteTeacher = async (teacherId) => {
-    const res = await axios.delete(`${API_URL}/teachers/${teacherId}`, { withCredentials: true });
-    return res.data;
-};
-
-//class
-const getAllClasses = async ({ page, limit, search, semester }) => {
-    const res = await axios.get(`${API_URL}/classes`, { params: { page, limit, search, semester }, withCredentials: true });
-    return res.data;
-};
-
-const getClassDetail = async (classId) => {
-    const res = await axios.get(`${API_URL}/classes/${classId}`, { withCredentials: true });
-    return res.data;
-};
-
-const createClass = async (payload) => {
-    const res = await axios.post(`${API_URL}/classes`, payload, { withCredentials: true });
-    return res.data;
-};
-
+//class attendance
 const saveAttendance = async ({ classId, date, type, records }) => {
     const res = await axios.post(`${API_URL}/classes/${classId}/attendance`, { classId, date, type, records }, { withCredentials: true });
     return res.data;
@@ -89,44 +13,34 @@ const deleteAttendance = async (classId, date) => {
     return res.data;
 };
 
-const getStudentsForClassModal = async (search = '') => {
-    const res = await axios.get(`${API_URL}/classes/students/all`, { params: { search }, withCredentials: true });
+//academic affair, chỉ admin quản lý
+const getAllAcademicAffair = async ({ page, limit, search }) => {
+    const res = await axios.get(`${API_URL}/academic-affairs`, { params: { page, limit, search }, withCredentials: true });
     return res.data;
 };
 
-const addStudentsToClass = async (classId, studentIds) => {
-    const res = await axios.post(`${API_URL}/classes/${classId}/students`, { studentIds }, { withCredentials: true });
+const getAcademicAffairDetail = async (id) => {
+    const res = await axios.get(`${API_URL}/academic-affairs/${id}`, { withCredentials: true });
     return res.data;
 };
 
-const removeStudentFromClass = async (classId, studentId) => {
-    const res = await axios.delete(`${API_URL}/classes/${classId}/students/${studentId}`, { withCredentials: true });
+const createAcademicAffair = async (payload) => {
+    const res = await axios.post(`${API_URL}/academic-affairs`, payload, { withCredentials: true });
     return res.data;
 };
 
-const updateClass = async (classId, payload) => {
-    const res = await axios.put(`${API_URL}/classes/${classId}`, payload, { withCredentials: true });
+const updateAcademicAffair = async (id, payload) => {
+    const res = await axios.put(`${API_URL}/academic-affairs/${id}`, payload, { withCredentials: true });
     return res.data;
 };
 
-const deleteClass = async (classId) => {
-    const res = await axios.delete(`${API_URL}/classes/${classId}`, { withCredentials: true });
+const resetAcademicAffairPassword = async (id) => {
+    const res = await axios.put(`${API_URL}/academic-affairs/${id}/reset-password`, {}, { withCredentials: true });
     return res.data;
 };
 
-//exam
-const getClassExam = async (classId) => {
-    const res = await axios.get(`${API_URL}/classes/${classId}/exam`, { withCredentials: true });
-    return res.data;
-};
-
-const saveClassExam = async (classId, payload) => {
-    const res = await axios.put(`${API_URL}/classes/${classId}/exam`, payload, { withCredentials: true });
-    return res.data;
-};
-
-const deleteClassExam = async (classId) => {
-    const res = await axios.delete(`${API_URL}/classes/${classId}/exam`, { withCredentials: true });
+const deleteAcademicAffair = async (id) => {
+    const res = await axios.delete(`${API_URL}/academic-affairs/${id}`, { withCredentials: true });
     return res.data;
 };
 
@@ -163,16 +77,6 @@ const faceCheckIn = async (classId, examCode, photo) => {
     const formData = new FormData();
     formData.append('photo', photo, 'frame.jpg');
     const res = await axios.post(`${examRoomUrl(classId, examCode)}/face-checkin`, formData, { withCredentials: true });
-    return res.data;
-};
-
-//student face
-// dùng trực tiếp trong <img src>, cookie đăng nhập được gửi kèm
-const studentFacePhotoUrl = (studentId, version) =>
-    `${API_URL}/students/${studentId}/face/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`;
-
-const deleteStudentFace = async (studentId) => {
-    const res = await axios.delete(`${API_URL}/students/${studentId}/face`, { withCredentials: true });
     return res.data;
 };
 
@@ -244,14 +148,13 @@ const deleteProject = async (projectId) => {
 };
 
 const adminService = {
-    getAllStudent, getStudentDetail, updateStudent, resetStudentPassword, createStudent, deleteStudent,
-    getAllTeacher, getTeacherDetail, updateTeacher, resetTeacherPassword, createTeacher, deleteTeacher,
+    // sinh viên, giảng viên, lớp học, lớp thi, phòng thi: dùng chung với giáo vụ
+    ...createManageService(API_URL),
+    getAllAcademicAffair, getAcademicAffairDetail, createAcademicAffair, updateAcademicAffair,
+    resetAcademicAffairPassword, deleteAcademicAffair,
 
-    getAllClasses, getClassDetail, createClass, updateClass, deleteClass,
-    getStudentsForClassModal, addStudentsToClass, removeStudentFromClass, saveAttendance, deleteAttendance,
-    getClassExam, saveClassExam, deleteClassExam,
+    saveAttendance, deleteAttendance,
     getExamRoomAttendance, saveExamRoomAttendance, deleteExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn,
-    studentFacePhotoUrl, deleteStudentFace,
 
     getAllProjects, getProjectDetail, createProject, updateProjectInfo, deleteProject,
     getStudentsForProjectModal, getTeachersForProjectModal, addStudentToProject, removeStudentFromProject,

@@ -1,0 +1,58 @@
+const express = require('express');
+const router = express.Router();
+const userController = require('../controllers/user.controller');
+const classController = require('../controllers/class.controller');
+const examController = require('../controllers/exam.controller');
+const faceController = require('../controllers/face.controller');
+const roomController = require('../controllers/room.controller');
+const { saveExamValidate } = require('../validation/examValidate');
+const { roomValidate } = require('../validation/roomValidate');
+const { verifyToken } = require('../middleware/auth.middleware');
+const { authorize } = require('../middleware/role.middleware');
+const { editUserValidate, addUserValidate, createClassValidate, updateClassValidate } = require('../validation/adminValidate');
+
+// giáo vụ: quản lý sinh viên, giảng viên, lớp học, lớp thi, phòng thi; không có quyền điểm danh
+router.use(verifyToken, authorize('academic_affair'));
+
+// quản lý sinh viên
+router.get('/students', userController.getAllUsers('student'));
+router.get('/students/:id', userController.getUserDetail('student'));
+router.put('/students/:id', editUserValidate, userController.updateUser('student'));
+router.put('/students/:id/reset-password', userController.resetPassword('student'));
+router.post('/students', addUserValidate, userController.createUser('student'));
+router.delete('/students/:id', userController.deleteStudent);
+router.get('/students/:id/face/photo', faceController.getStudentFacePhoto);
+router.delete('/students/:id/face', faceController.deleteStudentFace);
+
+// quản lý giảng viên
+router.get('/teachers', userController.getAllUsers('teacher'));
+router.get('/teachers/:id', userController.getUserDetail('teacher'));
+router.put('/teachers/:id', editUserValidate, userController.updateUser('teacher'));
+router.put('/teachers/:id/reset-password', userController.resetPassword('teacher'));
+router.post('/teachers', addUserValidate, userController.createUser('teacher'));
+router.delete('/teachers/:id', userController.deleteTeacher);
+
+// quản lý lớp học, không kèm dữ liệu điểm danh
+router.get('/classes', classController.getAllClasses);
+router.get('/classes/:classId', classController.getClassDetail);
+router.post('/classes', createClassValidate, classController.createClass);
+router.put('/classes/:classId', updateClassValidate, classController.updateClass);
+router.delete('/classes/:classId', classController.deleteClass);
+router.get('/classes/students/all', userController.getUsersForModal('student'));
+router.get('/classes/teachers/all', userController.getUsersForModal('teacher'));
+router.post('/classes/:classId/students', classController.addStudentsToClass);
+router.delete('/classes/:classId/students/:studentId', classController.removeStudentFromClass);
+
+// quản lý lớp thi, chia lớp thi
+router.get('/classes/:classId/exam', examController.getClassExam);
+router.put('/classes/:classId/exam', saveExamValidate, examController.saveClassExam);
+router.delete('/classes/:classId/exam', examController.deleteClassExam);
+
+// quản lý phòng
+router.get('/rooms', roomController.getRooms);
+router.get('/rooms/:id', roomController.getRoomDetail);
+router.post('/rooms', roomValidate, roomController.createRoom);
+router.put('/rooms/:id', roomValidate, roomController.updateRoom);
+router.delete('/rooms/:id', roomController.deleteRoom);
+
+module.exports = router;

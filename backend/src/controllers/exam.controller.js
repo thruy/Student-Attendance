@@ -1,61 +1,109 @@
 const User = require('../models/Users');
+const Room = require('../models/Room');
 const ExamClasses = require('../models/ExamClasses');
 const { formatClassDetail, findAccessibleClass } = require('../utils/class');
-const { isExamAttendanceLocked } = require('../utils/exam');
+const { getLockedExamCodes, findExamConflicts, roomCodeOf } = require('../utils/exam');
 
-const LOCKED_MESSAGE = 'Lớp thi đã được điểm danh, không thể chia lại hoặc xóa';
+const lockedMessage = (examCode, action) => `Lớp thi ${examCode} đã điểm danh hoặc đã thi, không thể ${action}`;
+const staleMessage = 'Danh sách lớp thi đã được người khác cập nhật, vui lòng tải lại trang';
 
-// kết quả chia lớp thi gửi về frontend, sinh viên và cán bộ coi thi chỉ gửi id
-const formatExam = (exam) => exam && ({
-    maxPerRoom: exam.maxPerRoom,
+// phiên bản client gửi lên (updatedAt của bản đã tải, null = chưa có bản lưu) phải khớp bản đang lưu,
+// tránh 2 người cùng chia một lớp mà người lưu sau ghi đè người lưu trước
+const isSameVersion = (saved, updatedAt) => (saved
+    ? !!updatedAt && saved.updatedAt.getTime() === new Date(updatedAt).getTime()
+    : !updatedAt);
+
+// kết quả chia lớp thi gửi về frontend, phòng/sinh viên/cán bộ coi thi chỉ gửi id; locked: lớp thi đã khóa
+const formatExam = (exam, lockedCodes) => exam && ({
     updatedAt: exam.updatedAt,
     rooms: exam.rooms.map(r => ({
         examCode: r.examCode,
-        room: r.room,
+        roomId: String(r.roomId),
         startTime: r.startTime,
         endTime: r.endTime,
         invigilators: r.invigilators.map(String),
-        students: r.students.map(String)
+        students: r.students.map(String),
+        locked: lockedCodes.has(r.examCode)
     }))
 });
 
-// thông tin lớp + kết quả chia lớp thi đã lưu + danh sách giảng viên để chọn cán bộ coi thi (admin, giảng viên)
+const sortedIds = (ids) => [...new Set(ids.map(String))].sort();
+const sameIds = (a, b) => {
+    const x = sortedIds(a);
+    const y = sortedIds(b);
+    return x.length === y.length && x.every((id, i) => id === y[i]);
+};
+
+// lớp thi đã khóa phải được gửi lại y nguyên
+const isUnchanged = (saved, row) => String(saved.roomId) === String(row.roomId)
+    && saved.startTime.getTime() === row.startTime.getTime()
+    && saved.endTime.getTime() === row.endTime.getTime()
+    && sameIds(saved.invigilators, row.invigilators)
+    && sameIds(saved.students, row.students);
+
+// thông tin lớp + kết quả chia lớp thi đã lưu + giảng viên (chọn cán bộ coi thi) + phòng thi để chọn
+// roomOptions gồm phòng đang hoạt động và các phòng lớp thi đang dùng (kể cả đã tắt) để hiển thị
 const getClassExam = async (req, res) => {
     try {
         const { classId } = req.params;
         const { cls, status, message } = await findAccessibleClass(classId, req.user, { populate: true });
         if (!cls) { return res.status(status).json({ message }); }
 
-        const [exam, teachers, attendanceLocked] = await Promise.all([
+        const [exam, teachers] = await Promise.all([
             ExamClasses.findOne({ classId }),
-            User.find({ role: 'teacher' }).select('_id name code email').sort({ code: 1 }),
-            isExamAttendanceLocked(classId)
+            User.find({ role: 'teacher' }).select('_id name code email').sort({ code: 1 })
+        ]);
+        const [lockedCodes, roomOptions] = await Promise.all([
+            getLockedExamCodes(classId, exam?.rooms),
+            Room.find({ $or: [{ active: true }, { _id: { $in: exam ? exam.rooms.map(r => r.roomId) : [] } }] })
+                .select('_id code name capacity building active')
+                .sort({ code: 1 })
         ]);
         res.status(200).json({
             class: formatClassDetail(cls),
-            exam: formatExam(exam),
+            exam: formatExam(exam, lockedCodes),
             teachers,
-            attendanceLocked
+            roomOptions
         });
     } catch (err) {
         res.status(500).json({ message: 'Lỗi khi lấy thông tin lớp thi', error: err.message });
     }
 };
 
-// lưu (ghi đè) toàn bộ danh sách lớp thi của một lớp học
+// lưu (ghi đè) toàn bộ danh sách lớp thi của một lớp học (admin, giáo vụ)
 const saveClassExam = async (req, res) => {
     try {
         const { classId } = req.params;
         const { cls, status, message } = await findAccessibleClass(classId, req.user);
         if (!cls) { return res.status(status).json({ message }); }
-        if (await isExamAttendanceLocked(classId)) { return res.status(409).json({ message: LOCKED_MESSAGE }); }
 
-        const { maxPerRoom, rooms } = req.body;
+        const rows = req.body.rooms.map(r => ({
+            examCode: r.examCode,
+            roomId: r.roomId,
+            startTime: new Date(r.startTime),
+            endTime: new Date(r.endTime),
+            invigilators: [...new Set(r.invigilators)],
+            students: r.students
+        }));
 
-        // mỗi sinh viên phải thuộc lớp học và chỉ nằm trong một lớp thi
+        const saved = await ExamClasses.findOne({ classId });
+        if (!isSameVersion(saved, req.body.updatedAt)) {
+            return res.status(409).json({ message: staleMessage });
+        }
+
+        // lớp thi đã khóa không được sửa hay xóa
+        const savedRooms = saved?.rooms || [];
+        const lockedCodes = await getLockedExamCodes(classId, savedRooms);
+        for (const old of savedRooms.filter(r => lockedCodes.has(r.examCode))) {
+            const row = rows.find(r => r.examCode === old.examCode);
+            if (!row) { return res.status(409).json({ message: lockedMessage(old.examCode, 'xóa') }); }
+            if (!isUnchanged(old, row)) { return res.status(409).json({ message: lockedMessage(old.examCode, 'sửa') }); }
+        }
+
+        // mỗi sinh viên phải thuộc lớp học, chỉ nằm trong một lớp thi và mọi sinh viên đều phải được xếp
         const classStudentIds = new Set(cls.students.map(String));
         const assigned = new Set();
-        for (const r of rooms) {
+        for (const r of rows) {
             for (const studentId of r.students) {
                 if (!classStudentIds.has(studentId)) {
                     return res.status(400).json({ message: `Lớp thi ${r.examCode} có sinh viên không thuộc lớp học` });
@@ -66,48 +114,102 @@ const saveClassExam = async (req, res) => {
                 assigned.add(studentId);
             }
         }
+        if (assigned.size < classStudentIds.size) {
+            return res.status(400).json({ message: `Còn ${classStudentIds.size - assigned.size} sinh viên chưa được xếp lớp thi` });
+        }
+
+        // phòng thi phải tồn tại; lớp thi chưa khóa thì phòng phải đang hoạt động và đủ sức chứa
+        const roomDocs = await Room.find({ _id: { $in: [...new Set(rows.map(r => r.roomId))] } });
+        const roomMap = new Map(roomDocs.map(room => [String(room._id), room]));
+        const roomErrors = [];
+        rows.forEach((r, i) => {
+            const room = roomMap.get(String(r.roomId));
+            const field = `rooms[${i}]`;
+            if (!room) { roomErrors.push({ field, message: 'Phòng thi không tồn tại' }); return; }
+            if (lockedCodes.has(r.examCode)) return;
+            if (!room.active) roomErrors.push({ field, message: `Phòng ${room.code} đang không hoạt động` });
+            if (r.students.length > room.capacity) {
+                roomErrors.push({ field, message: `Số sinh viên (${r.students.length}) vượt quá sức chứa phòng ${room.code} (${room.capacity})` });
+            }
+        });
+        if (roomErrors.length) {
+            return res.status(400).json({ message: 'Thông tin phòng thi không hợp lệ', errors: roomErrors });
+        }
 
         // cán bộ coi thi phải là giảng viên
-        const invigilatorIds = [...new Set(rooms.flatMap(r => r.invigilators))];
+        const invigilatorIds = [...new Set(rows.flatMap(r => r.invigilators))];
         const teacherCount = await User.countDocuments({ _id: { $in: invigilatorIds }, role: 'teacher' });
         if (teacherCount !== invigilatorIds.length) {
             return res.status(400).json({ message: 'Cán bộ coi thi phải là giảng viên trong hệ thống' });
         }
 
-        const exam = await ExamClasses.findOneAndUpdate(
-            { classId },
-            {
-                classId,
-                maxPerRoom,
-                updatedBy: req.user.userId,
-                rooms: rooms.map(r => ({
-                    examCode: r.examCode,
-                    room: r.room,
-                    startTime: r.startTime,
-                    endTime: r.endTime,
-                    invigilators: [...new Set(r.invigilators)],
-                    students: r.students
-                }))
-            },
-            { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
-        );
+        // mã lớp thi duy nhất trên toàn hệ thống
+        const codes = rows.map(r => r.examCode);
+        const taken = await ExamClasses.findOne({ classId: { $ne: classId }, 'rooms.examCode': { $in: codes } }).select('rooms.examCode');
+        if (taken) {
+            const takenCodes = taken.rooms.map(r => r.examCode).filter(code => codes.includes(code));
+            return res.status(409).json({ message: `Mã lớp thi ${takenCodes.join(', ')} đã được sử dụng` });
+        }
 
-        res.status(200).json({ message: 'Lưu danh sách lớp thi thành công', exam: formatExam(exam) });
+        // trùng lịch phòng thi / cán bộ coi thi / sinh viên
+        const conflicts = await findExamConflicts({ classId, rows, lockedCodes, roomMap });
+        if (conflicts.length) {
+            return res.status(409).json({
+                message: 'Lịch thi bị trùng',
+                errors: conflicts.map(c => ({ field: `rooms[${c.index}]`, message: c.message }))
+            });
+        }
+
+        // so-và-ghi nguyên tử theo updatedAt đã kiểm tra ở trên: có người lưu xen vào giữa thì không khớp -> 409;
+        // tạo mới mà người khác vừa tạo trước thì trùng classId (unique) -> 11000 -> 409
+        const data = { classId, updatedBy: req.user.userId, rooms: rows };
+        const exam = saved
+            ? await ExamClasses.findOneAndUpdate(
+                { classId, updatedAt: saved.updatedAt },
+                data,
+                { returnDocument: 'after', runValidators: true }
+            )
+            : await ExamClasses.create(data);
+        if (!exam) {
+            return res.status(409).json({ message: staleMessage });
+        }
+
+        res.status(200).json({
+            message: 'Lưu danh sách lớp thi thành công',
+            exam: formatExam(exam, await getLockedExamCodes(classId, exam.rooms))
+        });
     } catch (err) {
+        if (err.code === 11000) {
+            const message = err.keyPattern?.classId ? staleMessage : 'Mã lớp thi đã được sử dụng';
+            return res.status(409).json({ message });
+        }
         res.status(500).json({ message: 'Lỗi khi lưu danh sách lớp thi', error: err.message });
     }
 };
 
+// xóa toàn bộ danh sách lớp thi, chỉ khi chưa có lớp thi nào bị khóa
 const deleteClassExam = async (req, res) => {
     try {
         const { classId } = req.params;
         const { cls, status, message } = await findAccessibleClass(classId, req.user);
         if (!cls) { return res.status(status).json({ message }); }
-        if (await isExamAttendanceLocked(classId)) { return res.status(409).json({ message: LOCKED_MESSAGE }); }
 
-        const result = await ExamClasses.deleteOne({ classId });
-        if (result.deletedCount === 0) {
+        const exam = await ExamClasses.findOne({ classId });
+        if (!exam) {
             return res.status(404).json({ message: 'Lớp học chưa được chia lớp thi' });
+        }
+        // ?updatedAt= của bản đã tải, tránh xóa mất bản người khác vừa lưu
+        if (!isSameVersion(exam, req.query.updatedAt)) {
+            return res.status(409).json({ message: staleMessage });
+        }
+        const lockedCodes = await getLockedExamCodes(classId, exam.rooms);
+        if (exam.rooms.some(r => lockedCodes.has(r.examCode))) {
+            return res.status(409).json({ message: 'Đã có lớp thi được điểm danh hoặc đã thi, không thể xóa danh sách lớp thi' });
+        }
+
+        const { deletedCount } = await ExamClasses.deleteOne({ classId, updatedAt: exam.updatedAt });
+        if (!deletedCount) {
+            return res.status(409).json({ message: staleMessage });
         }
         res.status(200).json({ message: 'Đã xóa danh sách lớp thi' });
     } catch (err) {
@@ -121,6 +223,7 @@ const getMyExams = async (req, res) => {
         const { userId } = req.user;
         const exams = await ExamClasses.find({ 'rooms.students': userId })
             .populate('classId', 'name subjectCode classCode semester')
+            .populate('rooms.roomId', 'code name')
             .populate('rooms.invigilators', 'name email');
 
         const result = exams
@@ -133,7 +236,7 @@ const getMyExams = async (req, res) => {
                     classCode: exam.classId?.classCode,
                     semester: exam.classId?.semester,
                     examCode: room.examCode,
-                    room: room.room,
+                    room: roomCodeOf(room),
                     startTime: room.startTime,
                     endTime: room.endTime,
                     numberOfStudents: room.students.length,
@@ -153,7 +256,8 @@ const getMyInvigilations = async (req, res) => {
     try {
         const { userId } = req.user;
         const exams = await ExamClasses.find({ 'rooms.invigilators': userId })
-            .populate('classId', 'name subjectCode classCode semester');
+            .populate('classId', 'name subjectCode classCode semester')
+            .populate('rooms.roomId', 'code name');
 
         const result = exams
             .flatMap(exam => exam.rooms
@@ -165,7 +269,7 @@ const getMyInvigilations = async (req, res) => {
                     classCode: exam.classId?.classCode,
                     semester: exam.classId?.semester,
                     examCode: room.examCode,
-                    room: room.room,
+                    room: roomCodeOf(room),
                     startTime: room.startTime,
                     endTime: room.endTime,
                     numberOfStudents: room.students.length

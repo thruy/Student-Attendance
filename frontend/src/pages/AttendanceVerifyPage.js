@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import studentService from "../services/studentService";
 import { getCurrentPosition, formatLocation } from "../utils/geolocation";
 import { formatDateTime, formatTime } from "../utils/exam";
+import { ROLE_HOME } from "../utils/role";
 
 function AttendanceVerifyPage() {
     const [searchParams] = useSearchParams();
@@ -12,6 +13,7 @@ function AttendanceVerifyPage() {
     const navigate = useNavigate();
     const { user, role } = useAuth();
     const isStudent = role === 'student';
+    const goHome = () => navigate(ROLE_HOME[role] || '/');
 
     const [session, setSession] = useState(null);
     const [loadError, setLoadError] = useState('');
@@ -123,13 +125,13 @@ function AttendanceVerifyPage() {
     };
 
     return (
-        <Modal show centered backdrop="static" onHide={() => navigate('/student')}>
+        <Modal show centered backdrop="static" onHide={goHome}>
             <Modal.Header closeButton>
                 <Modal.Title>Xác nhận điểm danh</Modal.Title>
             </Modal.Header>
             <Modal.Body>{renderBody()}</Modal.Body>
             <Modal.Footer>
-                <Button variant="outline-secondary" onClick={() => navigate('/student')}>Về trang chủ</Button>
+                <Button variant="outline-secondary" onClick={goHome}>Về trang chủ</Button>
                 {isStudent && canCheckIn && (
                     <Button variant="success" onClick={handleConfirm} disabled={submitting || locating}>
                         {submitting && <Spinner animation="border" size="sm" className="me-2" />}

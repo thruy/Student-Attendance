@@ -1,16 +1,19 @@
 import { Button, Container, Form, Spinner, Alert } from "react-bootstrap";
 import { useNavigate, useParams } from "react-router-dom";
 import adminService from "../services/adminService";
+import useManageService from "../hooks/useManageService";
 import ClassDetailCard from "../components/ClassDetailCard";
 import AttendanceTable from "../components/AttendanceTable";
 import ManualAttendancePicker from "../components/ManualAttendancePicker";
 import { useClassAttendance } from "../hooks/useClassAttendance";
 import { useCallback, useState } from "react";
 
+// chi tiết lớp của admin (kèm điểm danh) và giáo vụ (chỉ thông tin lớp + chia lớp thi, không xem điểm danh)
 function AdminAttendancePage() {
     const { classId } = useParams();
     const navigate = useNavigate();
-    const fetchData = useCallback(() => adminService.getClassDetail(classId), [classId]);
+    const { service, basePath, isAdmin } = useManageService();
+    const fetchData = useCallback(() => service.getClassDetail(classId), [service, classId]);
     const { classInfo, students, attendances, attendanceDates, attendanceMap, loading, loadData } = useClassAttendance(fetchData);
 
     const [deleting, setDeleting] = useState(false);
@@ -50,12 +53,16 @@ function AdminAttendancePage() {
         <>
             <ClassDetailCard classInfo={classInfo}>
                 <Container className="mt-4">
-                    <Button variant="dark" onClick={() => setMode('manual')}>Điểm danh thủ công</Button>
-                    <Button variant="dark" className="ms-2" disabled>Điểm danh tự động</Button>
-                    <Button variant="dark" className="ms-2" onClick={() => setMode('delete')}>Xóa phiên điểm danh</Button>
-                    <Button variant="dark" className="ms-2" onClick={() => navigate(`/admin/class/${classId}/exam`)}>Chia lớp thi</Button>
-                    <ManualAttendancePicker show={mode === 'manual'} students={students} attendances={attendances} onSave={handleSaveAttendance} />
-                    {mode === 'delete' && (
+                    {isAdmin && (
+                        <>
+                            <Button variant="dark" className="me-2" onClick={() => setMode('manual')}>Điểm danh thủ công</Button>
+                            <Button variant="dark" className="me-2" disabled>Điểm danh tự động</Button>
+                            <Button variant="dark" className="me-2" onClick={() => setMode('delete')}>Xóa phiên điểm danh</Button>
+                        </>
+                    )}
+                    <Button variant="dark" onClick={() => navigate(`${basePath}/class/${classId}/exam`)}>Chia lớp thi</Button>
+                    {isAdmin && <ManualAttendancePicker show={mode === 'manual'} students={students} attendances={attendances} onSave={handleSaveAttendance} />}
+                    {isAdmin && mode === 'delete' && (
                         <div className="d-flex align-items-center gap-3 mt-3">
                             <Form.Select
                                 value={deleteDate}
@@ -72,7 +79,8 @@ function AdminAttendancePage() {
                     )}
                 </Container>
 
-                <AttendanceTable students={students} attendanceDates={attendanceDates} attendanceMap={attendanceMap} />
+                {/* giáo vụ chỉ thấy danh sách sinh viên, không có cột điểm danh theo ngày */}
+                <AttendanceTable students={students} attendanceDates={isAdmin ? attendanceDates : []} attendanceMap={attendanceMap} />
 
                 {(loading || deleting) && (
                     <div>

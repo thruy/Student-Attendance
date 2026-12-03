@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Alert, Button, Image } from "react-bootstrap";
-import adminService from "../services/adminService";
+import useManageService from "../hooks/useManageService";
 
-// trạng thái ảnh khuôn mặt của sinh viên trong modal chi tiết (admin), cho phép xóa để sinh viên tải lại
+// trạng thái ảnh khuôn mặt của sinh viên trong modal chi tiết (admin, giáo vụ), cho phép xóa để sinh viên tải lại
 function AdminFacePanel({ student, onDeleted }) {
+    const { service } = useManageService();
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState('');
 
@@ -12,7 +13,7 @@ function AdminFacePanel({ student, onDeleted }) {
         setDeleting(true);
         setError('');
         try {
-            await adminService.deleteStudentFace(student._id);
+            await service.deleteStudentFace(student._id);
             onDeleted();
         } catch (err) {
             setError(err.response?.data?.message || 'Xóa ảnh khuôn mặt thất bại.');
@@ -28,7 +29,7 @@ function AdminFacePanel({ student, onDeleted }) {
             {student.faceRegistered ? (
                 <div className="d-flex gap-4 align-items-center">
                     <Image
-                        src={adminService.studentFacePhotoUrl(student._id, student.faceRegisteredAt)}
+                        src={service.studentFacePhotoUrl(student._id, student.faceRegisteredAt)}
                         alt="Ảnh khuôn mặt" rounded
                         style={{ maxWidth: '200px', maxHeight: '200px', objectFit: 'cover' }}
                     />

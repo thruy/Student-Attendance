@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import adminService from '../services/adminService';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import useManageService from '../hooks/useManageService';
 import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup, Pagination } from 'react-bootstrap';
 import { Trash3, Pen, InfoCircle, PersonPlus, Search, PersonFillLock } from 'react-bootstrap-icons';
 import './timetable.css';
@@ -9,37 +9,51 @@ import ProfileEditModal from '../components/ProfileEditModal';
 import AdminFacePanel from '../components/AdminFacePanel';
 import { getProfileLabels } from '../utils/profileLabels';
 
-// khác biệt giữa trang quản lý sinh viên và giảng viên
-const CONFIG = {
+// khác biệt giữa trang quản lý sinh viên, giảng viên và giáo vụ (giáo vụ chỉ admin quản lý)
+// service: adminService hoặc academicAffairService tùy role đang đăng nhập
+const buildConfig = (service) => ({
     student: {
-        getAll: adminService.getAllStudent,
-        getDetail: adminService.getStudentDetail,
-        create: adminService.createStudent,
-        update: adminService.updateStudent,
-        resetPassword: adminService.resetStudentPassword,
-        remove: adminService.deleteStudent,
+        getAll: service.getAllStudent,
+        getDetail: service.getStudentDetail,
+        create: service.createStudent,
+        update: service.updateStudent,
+        resetPassword: service.resetStudentPassword,
+        remove: service.deleteStudent,
         listKey: 'students',
         detailKey: 'student',
         codeHeader: 'MSSV',
         searchPlaceholder: 'Tìm kiếm theo tên hoặc MSSV'
     },
     teacher: {
-        getAll: adminService.getAllTeacher,
-        getDetail: adminService.getTeacherDetail,
-        create: adminService.createTeacher,
-        update: adminService.updateTeacher,
-        resetPassword: adminService.resetTeacherPassword,
-        remove: adminService.deleteTeacher,
+        getAll: service.getAllTeacher,
+        getDetail: service.getTeacherDetail,
+        create: service.createTeacher,
+        update: service.updateTeacher,
+        resetPassword: service.resetTeacherPassword,
+        remove: service.deleteTeacher,
         listKey: 'teachers',
         detailKey: 'teacher',
         codeHeader: 'MSGV',
         searchPlaceholder: 'Tìm kiếm theo tên hoặc mã giảng viên'
+    },
+    academic_affair: {
+        getAll: service.getAllAcademicAffair,
+        getDetail: service.getAcademicAffairDetail,
+        create: service.createAcademicAffair,
+        update: service.updateAcademicAffair,
+        resetPassword: service.resetAcademicAffairPassword,
+        remove: service.deleteAcademicAffair,
+        listKey: 'academicAffairs',
+        detailKey: 'academicAffair',
+        codeHeader: 'MÃ CÁN BỘ',
+        searchPlaceholder: 'Tìm kiếm theo tên hoặc mã cán bộ'
     }
-};
+});
 
-// role: 'student' | 'teacher'
+// role: role của người dùng được quản lý, 'student' | 'teacher' | 'academic_affair'
 function UserManagePage({ role }) {
-    const config = CONFIG[role];
+    const { service } = useManageService();
+    const config = useMemo(() => buildConfig(service)[role], [service, role]);
     const { title } = getProfileLabels(role);
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
