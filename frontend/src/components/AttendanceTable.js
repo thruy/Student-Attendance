@@ -3,7 +3,8 @@ import { CheckCircle, XCircleFill } from 'react-bootstrap-icons';
 import '../pages/timetable.css';
 
 // bảng tổng hợp điểm danh: mỗi hàng một sinh viên, mỗi cột một ngày
-function AttendanceTable({ students, attendanceDates, attendanceMap }) {
+// startIndex: số thứ tự bắt đầu khi students chỉ là một trang (STT = startIndex + index + 1)
+function AttendanceTable({ students, attendanceDates, attendanceMap, startIndex = 0 }) {
     return (
         <Table bordered hover responsive className="timetable-table">
             <thead>
@@ -20,7 +21,7 @@ function AttendanceTable({ students, attendanceDates, attendanceMap }) {
             <tbody>
                 {students.map((student, index) => (
                     <tr key={student.id}>
-                        <td>{index + 1}</td>
+                        <td>{startIndex + index + 1}</td>
                         <td>{student.name}</td>
                         <td className="text-center">{student.code}</td>
                         {attendanceDates.map(date => (

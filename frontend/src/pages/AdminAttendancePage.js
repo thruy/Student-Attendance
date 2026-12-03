@@ -5,6 +5,7 @@ import useManageService from "../hooks/useManageService";
 import ClassDetailCard from "../components/ClassDetailCard";
 import AttendanceTable from "../components/AttendanceTable";
 import ManualAttendancePicker from "../components/ManualAttendancePicker";
+import TablePagination, { DEFAULT_PAGE_SIZE } from "../components/TablePagination";
 import { useClassAttendance } from "../hooks/useClassAttendance";
 import { useCallback, useState } from "react";
 
@@ -13,8 +14,20 @@ function AdminAttendancePage() {
     const { classId } = useParams();
     const navigate = useNavigate();
     const { service, basePath, isAdmin } = useManageService();
-    const fetchData = useCallback(() => service.getClassDetail(classId), [service, classId]);
-    const { classInfo, students, attendances, attendanceDates, attendanceMap, loading, loadData } = useClassAttendance(fetchData);
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
+    const fetchData = useCallback(() => service.getClassDetail(classId, { page, limit }), [service, classId, page, limit]);
+    const { classInfo, students, pagination, attendances, attendanceDates, attendanceMap, loading, loadData } = useClassAttendance(fetchData);
+    // điểm danh thủ công cần cả lớp, bảng chỉ có một trang
+    const loadAllStudents = async () => {
+        try {
+            const res = await service.getClassDetail(classId);
+            return res.class.students;
+        } catch (err) {
+            setError(err.response?.data?.message || 'Lỗi khi tải danh sách sinh viên');
+            throw err;
+        }
+    };
 
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState('');
@@ -61,7 +74,7 @@ function AdminAttendancePage() {
                         </>
                     )}
                     <Button variant="dark" onClick={() => navigate(`${basePath}/class/${classId}/exam`)}>Chia lớp thi</Button>
-                    {isAdmin && <ManualAttendancePicker show={mode === 'manual'} students={students} attendances={attendances} onSave={handleSaveAttendance} />}
+                    {isAdmin && <ManualAttendancePicker show={mode === 'manual'} loadStudents={loadAllStudents} attendances={attendances} onSave={handleSaveAttendance} />}
                     {isAdmin && mode === 'delete' && (
                         <div className="d-flex align-items-center gap-3 mt-3">
                             <Form.Select
@@ -80,7 +93,15 @@ function AdminAttendancePage() {
                 </Container>
 
                 {/* giáo vụ chỉ thấy danh sách sinh viên, không có cột điểm danh theo ngày */}
-                <AttendanceTable students={students} attendanceDates={isAdmin ? attendanceDates : []} attendanceMap={attendanceMap} />
+                <AttendanceTable students={students} attendanceDates={isAdmin ? attendanceDates : []} attendanceMap={attendanceMap}
+                    startIndex={(page - 1) * limit} />
+                <TablePagination
+                    page={page}
+                    totalPages={pagination?.totalPages ?? 1}
+                    onPageChange={setPage}
+                    limit={limit}
+                    onLimitChange={(size) => { setLimit(size); setPage(1); }}
+                />
 
                 {(loading || deleting) && (
                     <div>

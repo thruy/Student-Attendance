@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import adminService from '../services/adminService';
-import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup, Pagination, FormLabel } from 'react-bootstrap';
+import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup, FormLabel } from 'react-bootstrap';
 import { Trash3, Pen, InfoCircle, JournalPlus, Search, PersonFillGear } from 'react-bootstrap-icons'
 import ProjectAddModal from '../components/ProjectAddModal';
+import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
 import './timetable.css';
 
 function ProjectManagePage() {
@@ -11,7 +12,7 @@ function ProjectManagePage() {
     const [error, setError] = useState("");
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
-    const [limit] = useState(8);
+    const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
     const [totalPages, setTotalPages] = useState(1);
     const [inputValue, setInputValue] = useState('');
     const [showAdd, setShowAdd] = useState(false);
@@ -111,7 +112,7 @@ function ProjectManagePage() {
                     <tbody>
                         {projects.map((prj, index) => (
                             <tr key={prj._id}>
-                                <td>{index + 1}</td>
+                                <td>{(page - 1) * limit + index + 1}</td>
                                 <td className="text-center">{prj.subjectCode}</td>
                                 <td >{prj.name}</td>
                                 <td className="text-center">{prj.classCode}</td>
@@ -150,17 +151,13 @@ function ProjectManagePage() {
                     </Alert>
                 )}
 
-                <Pagination>
-                    <Pagination.Prev disabled={page === 1} onClick={() => setPage(page - 1)} />
-
-                    {[...Array(totalPages)].map((_, index) => (
-                        <Pagination.Item key={index + 1} active={index + 1 === page} onClick={() => setPage(index + 1)}>
-                            {index + 1}
-                        </Pagination.Item>
-                    ))}
-
-                    <Pagination.Next disabled={page === totalPages} onClick={() => setPage(page + 1)} />
-                </Pagination>
+                <TablePagination
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                    limit={limit}
+                    onLimitChange={(size) => { setLimit(size); setPage(1); }}
+                />
             </div>
 
             <ProjectAddModal show={showAdd} onHide={() => setShowAdd(false)} onSave={handleCreateProject} />

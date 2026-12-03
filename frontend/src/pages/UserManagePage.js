@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import useManageService from '../hooks/useManageService';
-import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup, Pagination } from 'react-bootstrap';
+import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup } from 'react-bootstrap';
 import { Trash3, Pen, InfoCircle, PersonPlus, Search, PersonFillLock } from 'react-bootstrap-icons';
 import './timetable.css';
 import ProfileModal from '../components/ProfileModal';
 import ProfileAddModal from '../components/ProfileAddModal';
 import ProfileEditModal from '../components/ProfileEditModal';
 import AdminFacePanel from '../components/AdminFacePanel';
+import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
 import { getProfileLabels } from '../utils/profileLabels';
 
 // khác biệt giữa trang quản lý sinh viên, giảng viên và giáo vụ (giáo vụ chỉ admin quản lý)
@@ -60,7 +61,7 @@ function UserManagePage({ role }) {
     const [error, setError] = useState("");
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
-    const [limit] = useState(8);
+    const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
     const [totalPages, setTotalPages] = useState(1);
     const [inputValue, setInputValue] = useState('');
     const [selectedUser, setSelectedUser] = useState('');
@@ -198,7 +199,7 @@ function UserManagePage({ role }) {
                     <tbody>
                         {users.map((user, index) => (
                             <tr key={user._id}>
-                                <td>{index + 1}</td>
+                                <td>{(page - 1) * limit + index + 1}</td>
                                 <td>{user.name}</td>
                                 <td className="text-center">{user.code}</td>
                                 <td>{user.email}</td>
@@ -235,17 +236,13 @@ function UserManagePage({ role }) {
                     </Alert>
                 )}
 
-                <Pagination>
-                    <Pagination.Prev disabled={page === 1} onClick={() => setPage(page - 1)} />
-
-                    {[...Array(totalPages)].map((_, index) => (
-                        <Pagination.Item key={index + 1} active={index + 1 === page} onClick={() => setPage(index + 1)}>
-                            {index + 1}
-                        </Pagination.Item>
-                    ))}
-
-                    <Pagination.Next disabled={page === totalPages} onClick={() => setPage(page + 1)} />
-                </Pagination>
+                <TablePagination
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                    limit={limit}
+                    onLimitChange={(size) => { setLimit(size); setPage(1); }}
+                />
             </div>
             <ProfileModal show={showDetails} onHide={() => setShowDetails(false)} role={role} profile={selectedUser}>
                 {role === 'student' && selectedUser && (

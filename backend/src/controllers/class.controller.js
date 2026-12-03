@@ -2,7 +2,7 @@ const User = require('../models/Users');
 const Classes = require('../models/Classes');
 const Attendances = require('../models/Attendances');
 const ExamClasses = require('../models/ExamClasses');
-const { formatClassDetail, findAccessibleClass } = require('../utils/class');
+const { formatClassDetail, loadClassDetail, findAccessibleClass } = require('../utils/class');
 const { toDateKey } = require('../utils/attendance');
 const { getLockedExamCodes } = require('../utils/exam');
 
@@ -52,12 +52,12 @@ const getClassInfo = async (req, res) => {
     }
 };
 
-// chi tiết lớp cho giáo vụ: cùng key `class` với API của admin nhưng không kèm dữ liệu điểm danh
+// chi tiết lớp cho giáo vụ: cùng key `class` (và ?page&limit -> pagination) với API của admin nhưng không kèm dữ liệu điểm danh
 const getClassDetail = async (req, res) => {
     try {
-        const { cls, status, message } = await findAccessibleClass(req.params.classId, req.user, { populate: true });
+        const { cls, status, message } = await findAccessibleClass(req.params.classId, req.user);
         if (!cls) { return res.status(status).json({ message }); }
-        res.status(200).json({ class: formatClassDetail(cls) });
+        res.status(200).json(await loadClassDetail(cls, req.query));
     } catch (err) {
         res.status(500).json({ message: 'Lỗi khi lấy thông tin lớp học', error: err.message });
     }

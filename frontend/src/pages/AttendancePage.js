@@ -4,6 +4,7 @@ import teacherService from "../services/teacherService";
 import ClassDetailCard from "../components/ClassDetailCard";
 import AttendanceTable from "../components/AttendanceTable";
 import ManualAttendancePicker from "../components/ManualAttendancePicker";
+import TablePagination, { DEFAULT_PAGE_SIZE } from "../components/TablePagination";
 import QrSessionStartModal from "../components/QrSessionStartModal";
 import QrSessionPanel from "../components/QrSessionPanel";
 import { useClassAttendance } from "../hooks/useClassAttendance";
@@ -14,10 +15,23 @@ const QR_POLLING_INTERVAL = 4000;
 function AttendancePage() {
     const { classId } = useParams();
     const navigate = useNavigate();
-    const fetchData = useCallback(() => teacherService.getAttendancePageData(classId), [classId]);
-    const { classInfo, students, attendances, qrSession, attendanceDates, attendanceMap, loading, loadData } = useClassAttendance(fetchData);
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
+    const fetchData = useCallback(() => teacherService.getAttendancePageData(classId, { page, limit }), [classId, page, limit]);
+    const { classInfo, students, pagination, attendances, qrSession, attendanceDates, attendanceMap, loading, loadData } = useClassAttendance(fetchData);
 
     const [error, setError] = useState('');
+
+    // điểm danh thủ công cần cả lớp, bảng chỉ có một trang
+    const loadAllStudents = async () => {
+        try {
+            const res = await teacherService.getAttendancePageData(classId);
+            return res.class.students;
+        } catch (err) {
+            setError(err.response?.data?.message || 'Lỗi khi tải danh sách sinh viên');
+            throw err;
+        }
+    };
     const [editMode, setEditMode] = useState(false);
     const [showQrModal, setShowQrModal] = useState(false);
 
@@ -69,14 +83,22 @@ function AttendancePage() {
                     <Button variant="dark" onClick={() => setEditMode(true)} disabled={qrActive}>Điểm danh thủ công</Button>
                     <Button variant="dark" className="ms-2" onClick={() => setShowQrModal(true)} disabled={qrActive}>Điểm danh tự động</Button>
                     <Button variant="dark" className="ms-2" onClick={() => navigate(`/teacher/teaching/exam/${classId}`)}>Xem lớp thi</Button>
-                    <ManualAttendancePicker show={editMode && !qrActive} students={students} attendances={attendances} onSave={handleSaveAttendance} />
+                    <ManualAttendancePicker show={editMode && !qrActive} loadStudents={loadAllStudents} attendances={attendances} onSave={handleSaveAttendance} />
                 </Container>
 
                 {qrSession && (
                     <QrSessionPanel session={qrSession} onEnd={handleEndQrSession} onExpire={handleQrExpire} />
                 )}
 
-                <AttendanceTable students={students} attendanceDates={attendanceDates} attendanceMap={attendanceMap} />
+                <AttendanceTable students={students} attendanceDates={attendanceDates} attendanceMap={attendanceMap}
+                    startIndex={(page - 1) * limit} />
+                <TablePagination
+                    page={page}
+                    totalPages={pagination?.totalPages ?? 1}
+                    onPageChange={setPage}
+                    limit={limit}
+                    onLimitChange={(size) => { setLimit(size); setPage(1); }}
+                />
 
                 {loading && (
                     <div>

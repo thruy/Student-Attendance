@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import useManageService from '../hooks/useManageService';
-import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup, Pagination, FormLabel } from 'react-bootstrap';
+import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup, FormLabel } from 'react-bootstrap';
 import { Trash3, Pen, InfoCircle, JournalPlus, Search, PersonFillGear } from 'react-bootstrap-icons'
 import { useNavigate } from 'react-router-dom';
 import ClassEditModal from '../components/ClassEditModal';
 import ClassAddModal from '../components/ClassAddModal';
 import ClassStudentModal from '../components/ClassStudentModal';
+import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
 import './timetable.css';
 import { formatSchedule } from '../utils/schedule';
+
+const ALL_TEACHERS_LIMIT = 1000;
 
 function ClassManagePage() {
     const { service, basePath } = useManageService();
@@ -16,8 +19,7 @@ function ClassManagePage() {
     const [error, setError] = useState("");
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
-    const [limit] = useState(8);
-    const [limit1] = useState(1000);
+    const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
     const [totalPages, setTotalPages] = useState(1);
     const [inputValue, setInputValue] = useState('');
     const [chosenClass, setChosenClass] = useState(null);
@@ -29,26 +31,22 @@ function ClassManagePage() {
     const navigate = useNavigate();
     const semesters = ['20252', '20251', '20243', '20242', '20241', '20233', '20232', '20231'];
 
-    useEffect(() => {
-        const fetchClasses = async () => {
-            try {
-                const res = await service.getAllClasses({
-                    page,
-                    limit,
-                    search,
-                    semester: selectedSemester
-                });
-                setClasses(res.classes);
-                setTotalPages(res.pagination.totalPages);
-            } catch (err) {
-                setError('Lỗi lấy danh sách lớp học');
-            } finally {
-                setLoading(false);
-            }
-        };
+    // tải lại theo đúng bộ lọc hiện tại (trang, số dòng, tìm kiếm, học kỳ), dùng chung cho lần đầu và sau khi thêm/sửa/xóa
+    const fetchClasses = useCallback(async () => {
+        const res = await service.getAllClasses({ page, limit, search, semester: selectedSemester });
+        setClasses(res.classes);
+        setTotalPages(res.pagination.totalPages);
+        // xóa hết lớp ở trang cuối thì lùi về trang cuối mới
+        if (res.pagination.totalPages > 0 && page > res.pagination.totalPages) {
+            setPage(res.pagination.totalPages);
+        }
+    }, [service, page, limit, search, selectedSemester]);
 
-        fetchClasses();
-    }, [service, limit, page, search, selectedSemester]);
+    useEffect(() => {
+        fetchClasses()
+            .catch(() => setError('Lỗi lấy danh sách lớp học'))
+            .finally(() => setLoading(false));
+    }, [fetchClasses]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -59,21 +57,18 @@ function ClassManagePage() {
         return () => { clearTimeout(timer); };
     }, [inputValue]);
 
+    // toàn bộ giảng viên để chọn trong modal thêm/sửa lớp (API mặc định chỉ trả 8)
     useEffect(() => {
-        const fetchAllTeacher = async () => {
-            const data = await service.getAllTeacher({ page: 1, limit1, search: '' });
-            setTeachers(data.teachers);
-        }
-
-        fetchAllTeacher();
-    }, [service, limit1]);
+        service.getAllTeacher({ page: 1, limit: ALL_TEACHERS_LIMIT, search: '' })
+            .then(data => setTeachers(data.teachers))
+            .catch(() => setError('Lỗi lấy danh sách giảng viên'));
+    }, [service]);
 
     const handleCreateClass = async (form) => {
         try {
             await service.createClass(form);
             setShowAdd(false);
-            const res = await service.getAllClasses({ page, limit, search });
-            setClasses(res.classes);
+            await fetchClasses();
         } catch (err) {
             alert(err.response?.data?.message || "Lỗi tạo lớp");
         }
@@ -95,10 +90,9 @@ function ClassManagePage() {
         try {
             await service.updateClass(id, data);
             setShowEdit(false);
-            const res = await service.getAllClasses({ page, limit, search });
-            setClasses(res.classes);
+            await fetchClasses();
         } catch (err) {
-            setError(err.response?.data?.message || 'Lỗi khi cập nhật thông tin sinh viên')
+            setError(err.response?.data?.message || 'Lỗi khi cập nhật thông tin lớp học')
         }
     }
 
@@ -108,8 +102,7 @@ function ClassManagePage() {
         try {
             setLoading(true);
             await service.deleteClass(classId);
-            const res = await service.getAllClasses({ page, limit, search });
-            setClasses(res.classes);
+            await fetchClasses();
             alert('Xóa lớp học thành công');
         } catch (err) {
             console.error(err);
@@ -133,7 +126,7 @@ function ClassManagePage() {
 
                     <Row className="align-items-center mb-4">
                         <Col md={2}>
-                            <Form.Select value={selectedSemester} onChange={(e) => setSelectedSemester(e.target.value)} className="semester-select" >
+                            <Form.Select value={selectedSemester} onChange={(e) => { setSelectedSemester(e.target.value); setPage(1); }} className="semester-select" >
                                 {semesters.map((item) => (
                                     <option key={item} value={item}>{item}</option>
                                 ))}
@@ -172,7 +165,7 @@ function ClassManagePage() {
                     <tbody>
                         {classes.map((cls, index) => (
                             <tr key={cls._id}>
-                                <td>{index + 1}</td>
+                                <td>{(page - 1) * limit + index + 1}</td>
                                 <td className="text-center">{cls.subjectCode}</td>
                                 <td >{cls.name}</td>
                                 <td className="text-center">{cls.classCode}</td>
@@ -212,17 +205,13 @@ function ClassManagePage() {
                     </Alert>
                 )}
 
-                <Pagination>
-                    <Pagination.Prev disabled={page === 1} onClick={() => setPage(page - 1)} />
-
-                    {[...Array(totalPages)].map((_, index) => (
-                        <Pagination.Item key={index + 1} active={index + 1 === page} onClick={() => setPage(index + 1)}>
-                            {index + 1}
-                        </Pagination.Item>
-                    ))}
-
-                    <Pagination.Next disabled={page === totalPages} onClick={() => setPage(page + 1)} />
-                </Pagination>
+                <TablePagination
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                    limit={limit}
+                    onLimitChange={(size) => { setLimit(size); setPage(1); }}
+                />
             </div>
 
             <ClassEditModal show={showEdit} onHide={() => setShowEdit(false)} classInfo={chosenClass} onSave={handleUpdateClass} teachers={teachers} />

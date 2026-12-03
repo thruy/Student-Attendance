@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const Classes = require('../models/Classes');
 const Attendances = require('../models/Attendances');
 const ExamClasses = require('../models/ExamClasses');
-const { formatClassDetail, findAccessibleClass } = require('../utils/class');
+const { loadClassDetail, findAccessibleClass } = require('../utils/class');
 const {
     todayInVN, toDateKey, parseLocation, hasLocation, distanceInMeters,
     activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords
@@ -13,16 +13,20 @@ const { roomCodeOf } = require('../utils/exam');
 const CLASS_SESSION = { examCode: null };
 
 // thông tin lớp + toàn bộ phiên điểm danh + phiên QR đang chạy (admin, giảng viên)
+// ?page&limit: chỉ trả sinh viên của một trang (class.students) kèm pagination; attendances vẫn đủ cả lớp
 const getClassAttendance = async (req, res) => {
     try {
         const { classId } = req.params;
-        const { cls, status, message } = await findAccessibleClass(classId, req.user, { populate: true });
+        const { cls, status, message } = await findAccessibleClass(classId, req.user);
         if (!cls) { return res.status(status).json({ message }); }
 
-        const attendances = await Attendances.find({ classId, ...CLASS_SESSION });
+        const [detail, attendances] = await Promise.all([
+            loadClassDetail(cls, req.query),
+            Attendances.find({ classId, ...CLASS_SESSION })
+        ]);
         const activeQr = attendances.find(a => isQrActive(a));
         res.status(200).json({
-            class: formatClassDetail(cls),
+            ...detail,
             attendances,
             qrSession: activeQr ? formatQrSession(activeQr, cls.students.length) : null
         });

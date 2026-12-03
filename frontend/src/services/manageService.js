@@ -80,9 +80,10 @@ const createManageService = (API_URL) => {
         return res.data;
     };
 
-    // admin: { class, attendances, qrSession }; giáo vụ: { class } (không có dữ liệu điểm danh)
-    const getClassDetail = async (classId) => {
-        const res = await axios.get(`${API_URL}/classes/${classId}`, { withCredentials: true });
+    // admin: { class, pagination, attendances, qrSession }; giáo vụ: { class, pagination } (không có dữ liệu điểm danh)
+    // { page, limit }: chỉ lấy sinh viên của một trang, bỏ trống thì lấy cả lớp (pagination = null)
+    const getClassDetail = async (classId, { page, limit } = {}) => {
+        const res = await axios.get(`${API_URL}/classes/${classId}`, { params: { page, limit }, withCredentials: true });
         return res.data;
     };
 

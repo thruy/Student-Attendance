@@ -1,9 +1,12 @@
 const mongoose = require('mongoose');
 const Classes = require('../models/Classes');
+const User = require('../models/Users');
 const { isManager } = require('./role');
 
 // thông tin lớp gửi về frontend, cls cần populate teacherId và students
-const formatClassDetail = (cls) => ({
+// students: danh sách sinh viên đã populate để gửi (mặc định cả lớp, chi tiết lớp có phân trang thì chỉ một trang)
+// studentCount: sĩ số cả lớp, không phụ thuộc phân trang
+const formatClassDetail = (cls, students = cls.students) => ({
     classId: cls._id,
     subjectCode: cls.subjectCode,
     name: cls.name,
@@ -23,13 +26,36 @@ const formatClassDetail = (cls) => ({
         room: s.room
     })),
     date: cls.date.map(d => d.toISOString().split('T')[0]),
-    students: cls.students.map(student => ({
+    studentCount: cls.students.length,
+    students: students.map(student => ({
         id: student._id,
         name: student.name,
         email: student.email,
         code: student.code
     }))
 });
+
+// chi tiết lớp (cls chưa populate) kèm danh sách sinh viên, giữ thứ tự sinh viên trong lớp
+// có ?limit thì chỉ lấy sinh viên của trang ?page và trả pagination; không có thì trả cả lớp, pagination = null
+const loadClassDetail = async (cls, query = {}) => {
+    await cls.populate('teacherId', 'name email code');
+    const limit = parseInt(query.limit);
+    if (!(limit > 0)) {
+        await cls.populate('students', 'name email code');
+        return { class: formatClassDetail(cls), pagination: null };
+    }
+
+    const page = Math.max(parseInt(query.page) || 1, 1);
+    const total = cls.students.length;
+    const ids = cls.students.slice((page - 1) * limit, page * limit);
+    const users = await User.find({ _id: { $in: ids } }).select('name email code');
+    const userMap = new Map(users.map(u => [String(u._id), u]));
+    const students = ids.map(id => userMap.get(String(id))).filter(Boolean);
+    return {
+        class: formatClassDetail(cls, students),
+        pagination: { total, page, limit, totalPages: Math.ceil(total / limit) }
+    };
+};
 
 const idOf = (ref) => String(ref?._id ?? ref);
 
@@ -53,4 +79,4 @@ const findAccessibleClass = async (classId, user, { populate = false } = {}) => 
     return { cls };
 };
 
-module.exports = { formatClassDetail, findAccessibleClass };
+module.exports = { formatClassDetail, loadClassDetail, findAccessibleClass };

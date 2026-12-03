@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Col, Form, InputGroup, Modal, Pagination, Row, Spinner, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Col, Form, InputGroup, Modal, Row, Spinner, Table } from 'react-bootstrap';
 import { HouseAdd, Search, Trash3 } from 'react-bootstrap-icons';
 import useManageService from '../hooks/useManageService';
 import RoomAddModal from '../components/RoomAddModal';
 import RoomDetailModal from '../components/RoomDetailModal';
+import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
 import './timetable.css';
 
 // quản lý phòng thi (admin, giáo vụ): tìm theo mã/tên, lọc tòa nhà + trạng thái, click dòng để xem/sửa
@@ -18,7 +19,7 @@ function RoomManagePage() {
     const [building, setBuilding] = useState('');
     const [active, setActive] = useState('');
     const [page, setPage] = useState(1);
-    const [limit] = useState(8);
+    const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
     const [totalPages, setTotalPages] = useState(1);
     const [showAdd, setShowAdd] = useState(false);
     const [detailId, setDetailId] = useState(null);
@@ -176,15 +177,13 @@ function RoomManagePage() {
                 </Alert>
             )}
 
-            <Pagination>
-                <Pagination.Prev disabled={page === 1} onClick={() => setPage(page - 1)} />
-                {[...Array(totalPages)].map((_, index) => (
-                    <Pagination.Item key={index + 1} active={index + 1 === page} onClick={() => setPage(index + 1)}>
-                        {index + 1}
-                    </Pagination.Item>
-                ))}
-                <Pagination.Next disabled={page >= totalPages} onClick={() => setPage(page + 1)} />
-            </Pagination>
+            <TablePagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                limit={limit}
+                onLimitChange={(size) => { setLimit(size); setPage(1); }}
+            />
 
             <RoomAddModal show={showAdd} onHide={() => setShowAdd(false)} onSave={handleCreate} />
             <RoomDetailModal show={!!detailId} onHide={() => setDetailId(null)} roomId={detailId} service={service} onSave={handleUpdate} />

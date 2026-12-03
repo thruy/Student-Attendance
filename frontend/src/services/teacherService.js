@@ -6,8 +6,9 @@ const getTeacherTimetable = async () => {
     return response.data;
 }
 
-const getAttendancePageData = async (classId) => {
-    const response = await axios.get(`${API_URL}/timetable/${classId}/attendance`, { withCredentials: true });
+// { page, limit }: chỉ lấy sinh viên của một trang (kèm pagination), bỏ trống thì lấy cả lớp
+const getAttendancePageData = async (classId, { page, limit } = {}) => {
+    const response = await axios.get(`${API_URL}/timetable/${classId}/attendance`, { params: { page, limit }, withCredentials: true });
     return response.data;
 }
 

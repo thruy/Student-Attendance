@@ -22,13 +22,19 @@ const buildAttendanceMap = (attendances) => {
 
 // tải thông tin lớp + các phiên điểm danh, fetchData phải ổn định (bọc bằng useCallback)
 // API của giáo vụ không trả attendances thì coi như chưa có phiên điểm danh
+// fetchData có truyền page/limit thì students chỉ là sinh viên của trang đó, pagination để render phân trang
 export function useClassAttendance(fetchData) {
-    const [data, setData] = useState({ classInfo: null, attendances: [], qrSession: null });
+    const [data, setData] = useState({ classInfo: null, pagination: null, attendances: [], qrSession: null });
     const [loading, setLoading] = useState(true);
 
     const loadData = useCallback(async () => {
         const res = await fetchData();
-        setData({ classInfo: res.class, attendances: res.attendances || [], qrSession: res.qrSession || null });
+        setData({
+            classInfo: res.class,
+            pagination: res.pagination || null,
+            attendances: res.attendances || [],
+            qrSession: res.qrSession || null
+        });
     }, [fetchData]);
 
     useEffect(() => {
@@ -42,6 +48,7 @@ export function useClassAttendance(fetchData) {
     return {
         classInfo: data.classInfo,
         students: data.classInfo?.students || [],
+        pagination: data.pagination,
         attendances: data.attendances,
         qrSession: data.qrSession,
         attendanceDates: dates,
