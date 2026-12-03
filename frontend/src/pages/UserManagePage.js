@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import useManageService from '../hooks/useManageService';
 import { Table, Spinner, Alert, Button, Form, Row, Col, InputGroup } from 'react-bootstrap';
-import { Trash3, Pen, InfoCircle, PersonPlus, Search, PersonFillLock } from 'react-bootstrap-icons';
+import { Trash3, Pen, InfoCircle, PersonPlus, Search, PersonFillLock, FileEarmarkSpreadsheet } from 'react-bootstrap-icons';
 import './timetable.css';
 import ProfileModal from '../components/ProfileModal';
 import ProfileAddModal from '../components/ProfileAddModal';
 import ProfileEditModal from '../components/ProfileEditModal';
+import UserImportModal from '../components/UserImportModal';
 import AdminFacePanel from '../components/AdminFacePanel';
 import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
 import { getProfileLabels } from '../utils/profileLabels';
 
 // khác biệt giữa trang quản lý sinh viên, giảng viên và giáo vụ (giáo vụ chỉ admin quản lý)
+// importRows: nhập từ Excel, chỉ có ở sinh viên và giảng viên
 // service: adminService hoặc academicAffairService tùy role đang đăng nhập
 const buildConfig = (service) => ({
     student: {
         getAll: service.getAllStudent,
         getDetail: service.getStudentDetail,
         create: service.createStudent,
+        importRows: service.importStudents,
         update: service.updateStudent,
         resetPassword: service.resetStudentPassword,
         remove: service.deleteStudent,
@@ -29,6 +32,7 @@ const buildConfig = (service) => ({
         getAll: service.getAllTeacher,
         getDetail: service.getTeacherDetail,
         create: service.createTeacher,
+        importRows: service.importTeachers,
         update: service.updateTeacher,
         resetPassword: service.resetTeacherPassword,
         remove: service.deleteTeacher,
@@ -69,6 +73,7 @@ function UserManagePage({ role }) {
     const [editingUser, setEditingUser] = useState(null);
     const [showEdit, setShowEdit] = useState(false);
     const [showAdd, setShowAdd] = useState(false);
+    const [showImport, setShowImport] = useState(false);
 
     const fetchUsers = useCallback(async () => {
         const data = await config.getAll({ page, limit, search });
@@ -179,6 +184,11 @@ function UserManagePage({ role }) {
                     </Col>
                     {/* Add button */}
                     <Col md={6} className="text-end">
+                        {config.importRows && (
+                            <Button variant="outline-success" className="me-2" onClick={() => setShowImport(true)}>
+                                <FileEarmarkSpreadsheet size={18} className="me-2" />Nhập Excel
+                            </Button>
+                        )}
                         <Button className="add-student-btn" onClick={() => setShowAdd(true)}>
                             <PersonPlus size={18} className="me-2" />Thêm {title}
                         </Button>
@@ -254,6 +264,15 @@ function UserManagePage({ role }) {
             </ProfileModal>
             <ProfileEditModal show={showEdit} onHide={() => setShowEdit(false)} role={role} profile={editingUser} onSave={handleUpdate} />
             <ProfileAddModal show={showAdd} onHide={() => setShowAdd(false)} role={role} onSave={handleCreate} />
+            {config.importRows && (
+                <UserImportModal
+                    show={showImport}
+                    onHide={() => setShowImport(false)}
+                    role={role}
+                    importRows={config.importRows}
+                    onImported={() => fetchUsers().catch(() => {})}
+                />
+            )}
         </div>
     );
 }

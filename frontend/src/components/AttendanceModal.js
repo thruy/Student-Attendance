@@ -70,7 +70,7 @@ function AttendanceModal({ show, onClose, students, date, initialRecords, onSave
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="outline-danger" onClick={onClose}>Hủy điểm danh</Button>
+                <Button variant="outline-danger" onClick={onClose}>Hủy</Button>
                 <Button variant="success" onClick={handleSave} >Lưu kết quả</Button>
             </Modal.Footer>
         </Modal>

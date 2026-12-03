@@ -1,4 +1,6 @@
 const bcrypt = require('bcryptjs');
+const mongoose = require('mongoose');
+const { validationResult } = require('express-validator');
 const User = require('../models/Users');
 const Classes = require('../models/Classes');
 const Attendances = require('../models/Attendances');
@@ -7,6 +9,8 @@ const ExamClasses = require('../models/ExamClasses');
 const { removeFacePhoto } = require('../utils/face');
 
 const DEFAULT_PASSWORD = '123456';
+// số dòng tối đa mỗi lần nhập Excel
+const MAX_IMPORT_ROWS = 1000;
 
 // khác biệt giữa quản lý sinh viên và giảng viên (giữ nguyên key trong response cho frontend)
 const ROLES = {
@@ -137,6 +141,102 @@ const createUser = (role) => async (req, res) => {
         if (error.code === 11000) {
             return res.status(400).json({ message: `${codeLabel} hoặc email đã tồn tại` });
         }
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
+
+// nhập danh sách từ Excel: frontend đọc file và gửi { rows: [{ name, code, email, gender, dob }], dryRun }
+// dòng lỗi (sai định dạng, trùng trong file, đã tồn tại) bị bỏ qua, các dòng hợp lệ vẫn được thêm
+// dryRun = true: chỉ kiểm tra, không ghi; results[i] = { errors: { field: message }, created } theo thứ tự rows
+const importUsers = (role) => async (req, res) => {
+    const { label, codeLabel } = ROLES[role];
+    try {
+        const { rows, dryRun } = req.body;
+        if (!Array.isArray(rows) || rows.length === 0) {
+            return res.status(400).json({ message: 'File không có dòng dữ liệu nào' });
+        }
+        if (rows.length > MAX_IMPORT_ROWS) {
+            return res.status(400).json({ message: `Mỗi lần chỉ nhập tối đa ${MAX_IMPORT_ROWS} dòng` });
+        }
+        if (rows.some(row => !row || typeof row !== 'object')) {
+            return res.status(400).json({ message: 'Dữ liệu nhập không hợp lệ' });
+        }
+
+        // lỗi định dạng từ importUserValidate (path dạng rows[3].email), giữ lỗi đầu tiên của mỗi trường
+        const errors = rows.map(() => ({}));
+        for (const err of validationResult(req).array()) {
+            const match = /^rows\[(\d+)\]\.(\w+)$/.exec(err.path);
+            if (match && !errors[match[1]][match[2]]) errors[match[1]][match[2]] = err.msg;
+        }
+        const valueOf = (i, field) => String(rows[i][field]);
+        const checkedIndexes = (field) => rows.map((_, i) => i).filter(i => !errors[i][field]);
+
+        // đã tồn tại trong hệ thống (code/email unique trên mọi role, giống createUser)
+        const existed = await User.find({
+            $or: [
+                { code: { $in: checkedIndexes('code').map(i => valueOf(i, 'code')) } },
+                { email: { $in: checkedIndexes('email').map(i => valueOf(i, 'email')) } }
+            ]
+        }).select('code email').lean();
+        const existedValues = { code: new Set(existed.map(u => u.code)), email: new Set(existed.map(u => u.email)) };
+        const fieldLabels = { code: codeLabel, email: 'Email' };
+        for (const field of ['code', 'email']) {
+            const firstIndex = new Map();
+            for (const i of checkedIndexes(field)) {
+                const value = valueOf(i, field);
+                if (existedValues[field].has(value)) {
+                    errors[i][field] = `${fieldLabels[field]} đã tồn tại`;
+                } else if (firstIndex.has(value)) {
+                    // trùng trong file: giữ dòng đầu tiên, bỏ các dòng sau
+                    errors[i][field] = `${fieldLabels[field]} bị trùng trong file`;
+                } else {
+                    firstIndex.set(value, i);
+                }
+            }
+        }
+
+        const results = errors.map(rowErrors => ({ errors: rowErrors, created: false }));
+        const validIndexes = rows.map((_, i) => i).filter(i => Object.keys(errors[i]).length === 0);
+
+        if (!dryRun && validIndexes.length > 0) {
+            // cùng mật khẩu mặc định nên chỉ hash một lần cho cả file
+            const salt = await bcrypt.genSalt(10);
+            const hashedPassword = await bcrypt.hash(DEFAULT_PASSWORD, salt);
+            const docs = validIndexes.map(i => {
+                const { name, email, dob, gender } = rows[i];
+                const code = valueOf(i, 'code');
+                return {
+                    _id: new mongoose.Types.ObjectId(),
+                    name, code, email, password: hashedPassword, role, dob, gender,
+                    schoolYear: role === 'student' ? schoolYearFromCode(code) : undefined
+                };
+            });
+            try {
+                await User.insertMany(docs, { ordered: false });
+            } catch (error) {
+                // trùng do người khác vừa thêm cùng lúc: các dòng còn lại vẫn được thêm, dòng lỗi xác định bên dưới
+                if (!error.writeErrors) throw error;
+            }
+            const insertedIds = new Set((await User.find({ _id: { $in: docs.map(d => d._id) } }).distinct('_id')).map(String));
+            docs.forEach((doc, k) => {
+                const result = results[validIndexes[k]];
+                if (insertedIds.has(String(doc._id))) result.created = true;
+                else result.errors.row = `${codeLabel} hoặc email đã tồn tại`;
+            });
+        }
+
+        const createdCount = results.filter(r => r.created).length;
+        res.status(200).json({
+            message: dryRun
+                ? `${validIndexes.length}/${rows.length} dòng hợp lệ`
+                : `Đã thêm ${createdCount}/${rows.length} ${label}`,
+            total: rows.length,
+            validCount: validIndexes.length,
+            createdCount,
+            results
+        });
+    } catch (error) {
+        console.error(error);
         res.status(500).json({ message: 'Lỗi server' });
     }
 };
@@ -308,6 +408,6 @@ const deleteAcademicAffair = async (req, res) => {
 };
 
 module.exports = {
-    getAllUsers, getUserDetail, createUser, updateUser, getUsersForModal,
+    getAllUsers, getUserDetail, createUser, importUsers, updateUser, getUsersForModal,
     resetPassword, deleteStudent, deleteTeacher, deleteAcademicAffair
 };

@@ -60,28 +60,33 @@ const editUserValidate = [
     validate
 ];
 
-const addUserValidate = [
-    body('name')
+// luật cho người dùng mới, prefix = 'rows.*.' khi kiểm tra từng dòng nhập Excel
+const newUserRules = (prefix = '') => [
+    body(`${prefix}name`)
         .trim()
         .notEmpty().withMessage('Họ và tên không được để trống')
         .isLength({ min: 2, max: 30 }).withMessage('Họ và tên có chứa 2 - 30 kí tự')
         .isAlpha('vi-VN', { ignore: ' ' }).withMessage('Họ và tên chỉ được chứa chữ cái'),
-    body('email')
+    body(`${prefix}email`)
         .trim()
         .notEmpty().withMessage('Email không được để trống')
         .matches(SIS_EMAIL_REGEX).withMessage('Email không đúng định dạng')
         .normalizeEmail(),
-    body('code')
+    body(`${prefix}code`)
         .notEmpty().withMessage('MSSV/MSGV không được để trống')
         .matches(/^\d{8}$/).withMessage('MSSV/MSGV gồm 8 chữ số'),
-    body('gender')
+    body(`${prefix}gender`)
         .notEmpty().withMessage('Giới tính không được để trống')
         .isIn(['Nam', 'Nữ', 'Khác']).withMessage('Giới tính không hợp lệ'),
-    body('dob')
+    body(`${prefix}dob`)
         .notEmpty().withMessage('Ngày sinh không được để trống')
-        .isDate().withMessage('Ngày sinh không hợp lệ'),
-    validate
+        .isDate().withMessage('Ngày sinh không hợp lệ')
 ];
+
+const addUserValidate = [...newUserRules(), validate];
+
+// nhập Excel: không dùng validate, lỗi từng dòng được controller gom lại (dòng lỗi bị bỏ qua, không chặn cả file)
+const importUserValidate = newUserRules('rows.*.');
 
 const createClassValidate = [
     body('subjectCode')
@@ -166,6 +171,6 @@ const updateClassValidate = [
 
 module.exports = {
     validate,
-    editUserValidate, addUserValidate,
+    editUserValidate, addUserValidate, importUserValidate,
     createClassValidate, updateClassValidate
 }

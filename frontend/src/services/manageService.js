@@ -18,6 +18,12 @@ const createManageService = (API_URL) => {
         return res.data;
     };
 
+    // rows: [{ name, code, email, gender, dob }], dryRun = true: chỉ kiểm tra, không thêm
+    const importStudents = async (rows, dryRun) => {
+        const res = await axios.post(`${API_URL}/students/import`, { rows, dryRun }, { withCredentials: true });
+        return res.data;
+    };
+
     const updateStudent = async (studentId, payload) => {
         const res = await axios.put(`${API_URL}/students/${studentId}`, payload, { withCredentials: true });
         return res.data;
@@ -46,6 +52,11 @@ const createManageService = (API_URL) => {
 
     const createTeacher = async (payload) => {
         const res = await axios.post(`${API_URL}/teachers`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const importTeachers = async (rows, dryRun) => {
+        const res = await axios.post(`${API_URL}/teachers/import`, { rows, dryRun }, { withCredentials: true });
         return res.data;
     };
 
@@ -161,8 +172,8 @@ const createManageService = (API_URL) => {
     };
 
     return {
-        getAllStudent, getStudentDetail, updateStudent, resetStudentPassword, createStudent, deleteStudent,
-        getAllTeacher, getTeacherDetail, updateTeacher, resetTeacherPassword, createTeacher, deleteTeacher,
+        getAllStudent, getStudentDetail, updateStudent, resetStudentPassword, createStudent, importStudents, deleteStudent,
+        getAllTeacher, getTeacherDetail, updateTeacher, resetTeacherPassword, createTeacher, importTeachers, deleteTeacher,
         studentFacePhotoUrl, deleteStudentFace,
 
         getAllClasses, getClassDetail, createClass, updateClass, deleteClass,

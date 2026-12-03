@@ -7,7 +7,8 @@ const cors = require('cors');
 const app = express();
 connectDB();
 
-app.use(express.json());
+// 1mb: đủ cho nhập Excel tối đa 1000 dòng (mặc định 100kb)
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cors({
     origin: "http://localhost:3000",

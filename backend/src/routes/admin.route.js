@@ -13,7 +13,7 @@ const { saveExamValidate } = require('../validation/examValidate');
 const { roomValidate } = require('../validation/roomValidate');
 const { verifyToken } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
-const { editUserValidate, addUserValidate, createClassValidate, updateClassValidate } = require('../validation/adminValidate');
+const { editUserValidate, addUserValidate, importUserValidate, createClassValidate, updateClassValidate } = require('../validation/adminValidate');
 
 // mọi route admin đều cần đăng nhập với role admin
 router.use(verifyToken, authorize('admin'));
@@ -24,6 +24,7 @@ router.get('/students/:id', userController.getUserDetail('student'));
 router.put('/students/:id', editUserValidate, userController.updateUser('student'));
 router.put('/students/:id/reset-password', userController.resetPassword('student'));
 router.post('/students', addUserValidate, userController.createUser('student'));
+router.post('/students/import', importUserValidate, userController.importUsers('student'));
 router.delete('/students/:id', userController.deleteStudent);
 router.get('/students/:id/face/photo', faceController.getStudentFacePhoto);
 router.delete('/students/:id/face', faceController.deleteStudentFace);
@@ -34,6 +35,7 @@ router.get('/teachers/:id', userController.getUserDetail('teacher'));
 router.put('/teachers/:id', editUserValidate, userController.updateUser('teacher'));
 router.put('/teachers/:id/reset-password', userController.resetPassword('teacher'));
 router.post('/teachers', addUserValidate, userController.createUser('teacher'));
+router.post('/teachers/import', importUserValidate, userController.importUsers('teacher'));
 router.delete('/teachers/:id', userController.deleteTeacher);
 
 // quản lý giáo vụ
