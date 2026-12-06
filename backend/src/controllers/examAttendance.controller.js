@@ -36,7 +36,7 @@ const findOrCreateRoomAttendance = async ({ classId, examCode, room, teacherId, 
     }
 };
 
-// thông tin lớp thi + danh sách sinh viên + phiên điểm danh + quyền của người dùng (admin, giảng viên)
+// thông tin lớp thi + danh sách sinh viên + phiên điểm danh + quyền của người dùng (admin, giảng viên, nhân viên)
 const getRoomAttendance = async (req, res) => {
     try {
         const { classId, examCode } = req.params;

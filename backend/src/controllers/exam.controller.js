@@ -3,6 +3,7 @@ const Room = require('../models/Room');
 const ExamClasses = require('../models/ExamClasses');
 const { formatClassDetail, findAccessibleClass } = require('../utils/class');
 const { getLockedExamCodes, findExamConflicts, roomCodeOf } = require('../utils/exam');
+const { INVIGILATOR_ROLES } = require('../utils/role');
 
 const lockedMessage = (examCode, action) => `Lớp thi ${examCode} đã điểm danh hoặc đã thi, không thể ${action}`;
 const staleMessage = 'Danh sách lớp thi đã được người khác cập nhật, vui lòng tải lại trang';
@@ -41,7 +42,7 @@ const isUnchanged = (saved, row) => String(saved.roomId) === String(row.roomId)
     && sameIds(saved.invigilators, row.invigilators)
     && sameIds(saved.students, row.students);
 
-// thông tin lớp + kết quả chia lớp thi đã lưu + giảng viên (chọn cán bộ coi thi) + phòng thi để chọn
+// thông tin lớp + kết quả chia lớp thi đã lưu + người có thể coi thi (giảng viên, nhân viên) + phòng thi để chọn
 // roomOptions gồm phòng đang hoạt động và các phòng lớp thi đang dùng (kể cả đã tắt) để hiển thị
 const getClassExam = async (req, res) => {
     try {
@@ -49,9 +50,9 @@ const getClassExam = async (req, res) => {
         const { cls, status, message } = await findAccessibleClass(classId, req.user, { populate: true });
         if (!cls) { return res.status(status).json({ message }); }
 
-        const [exam, teachers] = await Promise.all([
+        const [exam, invigilatorOptions] = await Promise.all([
             ExamClasses.findOne({ classId }),
-            User.find({ role: 'teacher' }).select('_id name code email').sort({ code: 1 })
+            User.find({ role: { $in: INVIGILATOR_ROLES } }).select('_id name code email role').sort({ role: -1, code: 1 }) // giảng viên trước, nhân viên sau
         ]);
         const [lockedCodes, roomOptions] = await Promise.all([
             getLockedExamCodes(classId, exam?.rooms),
@@ -62,7 +63,7 @@ const getClassExam = async (req, res) => {
         res.status(200).json({
             class: formatClassDetail(cls),
             exam: formatExam(exam, lockedCodes),
-            teachers,
+            invigilatorOptions,
             roomOptions
         });
     } catch (err) {
@@ -136,11 +137,11 @@ const saveClassExam = async (req, res) => {
             return res.status(400).json({ message: 'Thông tin phòng thi không hợp lệ', errors: roomErrors });
         }
 
-        // cán bộ coi thi phải là giảng viên
+        // cán bộ coi thi phải là giảng viên hoặc nhân viên
         const invigilatorIds = [...new Set(rows.flatMap(r => r.invigilators))];
-        const teacherCount = await User.countDocuments({ _id: { $in: invigilatorIds }, role: 'teacher' });
-        if (teacherCount !== invigilatorIds.length) {
-            return res.status(400).json({ message: 'Cán bộ coi thi phải là giảng viên trong hệ thống' });
+        const invigilatorCount = await User.countDocuments({ _id: { $in: invigilatorIds }, role: { $in: INVIGILATOR_ROLES } });
+        if (invigilatorCount !== invigilatorIds.length) {
+            return res.status(400).json({ message: 'Cán bộ coi thi phải là giảng viên hoặc nhân viên trong hệ thống' });
         }
 
         // mã lớp thi duy nhất trên toàn hệ thống
@@ -251,7 +252,7 @@ const getMyExams = async (req, res) => {
     }
 };
 
-// các lớp thi mà giảng viên đang đăng nhập được phân công coi thi
+// các lớp thi mà cán bộ coi thi (giảng viên / nhân viên) đang đăng nhập được phân công
 const getMyInvigilations = async (req, res) => {
     try {
         const { userId } = req.user;

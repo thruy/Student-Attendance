@@ -38,6 +38,15 @@ router.post('/teachers', addUserValidate, userController.createUser('teacher'));
 router.post('/teachers/import', importUserValidate, userController.importUsers('teacher'));
 router.delete('/teachers/:id', userController.deleteTeacher);
 
+// quản lý nhân viên
+router.get('/staffs', userController.getAllUsers('staff'));
+router.get('/staffs/:id', userController.getUserDetail('staff'));
+router.put('/staffs/:id', editUserValidate, userController.updateUser('staff'));
+router.put('/staffs/:id/reset-password', userController.resetPassword('staff'));
+router.post('/staffs', addUserValidate, userController.createUser('staff'));
+router.post('/staffs/import', importUserValidate, userController.importUsers('staff'));
+router.delete('/staffs/:id', userController.deleteStaff);
+
 // quản lý giáo vụ
 router.get('/academic-affairs', userController.getAllUsers('academic_affair'));
 router.get('/academic-affairs/:id', userController.getUserDetail('academic_affair'));

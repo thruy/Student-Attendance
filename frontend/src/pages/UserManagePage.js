@@ -11,8 +11,8 @@ import AdminFacePanel from '../components/AdminFacePanel';
 import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
 import { getProfileLabels } from '../utils/profileLabels';
 
-// khác biệt giữa trang quản lý sinh viên, giảng viên và giáo vụ (giáo vụ chỉ admin quản lý)
-// importRows: nhập từ Excel, chỉ có ở sinh viên và giảng viên
+// khác biệt giữa trang quản lý sinh viên, giảng viên, nhân viên và giáo vụ (giáo vụ chỉ admin quản lý)
+// importRows: nhập từ Excel, có ở sinh viên, giảng viên và nhân viên
 // service: adminService hoặc academicAffairService tùy role đang đăng nhập
 const buildConfig = (service) => ({
     student: {
@@ -41,6 +41,19 @@ const buildConfig = (service) => ({
         codeHeader: 'MSGV',
         searchPlaceholder: 'Tìm kiếm theo tên hoặc mã giảng viên'
     },
+    staff: {
+        getAll: service.getAllStaff,
+        getDetail: service.getStaffDetail,
+        create: service.createStaff,
+        importRows: service.importStaffs,
+        update: service.updateStaff,
+        resetPassword: service.resetStaffPassword,
+        remove: service.deleteStaff,
+        listKey: 'staffs',
+        detailKey: 'staff',
+        codeHeader: 'Mã nhân viên',
+        searchPlaceholder: 'Tìm kiếm theo tên hoặc mã nhân viên'
+    },
     academic_affair: {
         getAll: service.getAllAcademicAffair,
         getDetail: service.getAcademicAffairDetail,
@@ -55,7 +68,7 @@ const buildConfig = (service) => ({
     }
 });
 
-// role: role của người dùng được quản lý, 'student' | 'teacher' | 'academic_affair'
+// role: role của người dùng được quản lý, 'student' | 'teacher' | 'staff' | 'academic_affair'
 function UserManagePage({ role }) {
     const { service } = useManageService();
     const config = useMemo(() => buildConfig(service)[role], [service, role]);

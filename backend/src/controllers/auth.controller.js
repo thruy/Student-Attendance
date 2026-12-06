@@ -11,7 +11,8 @@ const register = async (req, res) => {
         const studentCode = `20${yearStr}${number}`;
         const year = Number(yearStr) + 45;
 
-        const existingUser = await User.findOne({ $or: [{ email }, { studentCode }] });
+        // code và email là duy nhất trên mọi role (unique index), MSSV có thể trùng mã của giảng viên/nhân viên đã có
+        const existingUser = await User.findOne({ $or: [{ email }, { code: studentCode }] });
         if (existingUser) {
             return res.status(400).json({ message: "Người dùng đã tồn tại" });
         }
@@ -21,6 +22,10 @@ const register = async (req, res) => {
         const newUser = await User.create({ name, gender, dob, email, password: hashedPassword, code: studentCode, role: "student", schoolYear: year });
         res.status(201).json({ message: 'Đăng kí người dùng thành công', userId: newUser._id });
     } catch (error) {
+        // trùng do người khác vừa đăng ký cùng lúc
+        if (error.code === 11000) {
+            return res.status(400).json({ message: "Người dùng đã tồn tại" });
+        }
         res.status(500).json({ message: 'Lỗi server!', error: error.message });
     }
 }

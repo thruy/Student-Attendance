@@ -75,6 +75,42 @@ const createManageService = (API_URL) => {
         return res.data;
     };
 
+    //staff (nhân viên)
+    const getAllStaff = async ({ page, limit, search }) => {
+        const res = await axios.get(`${API_URL}/staffs`, { params: { page, limit, search }, withCredentials: true });
+        return res.data;
+    };
+
+    const getStaffDetail = async (staffId) => {
+        const res = await axios.get(`${API_URL}/staffs/${staffId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    const createStaff = async (payload) => {
+        const res = await axios.post(`${API_URL}/staffs`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const importStaffs = async (rows, dryRun) => {
+        const res = await axios.post(`${API_URL}/staffs/import`, { rows, dryRun }, { withCredentials: true });
+        return res.data;
+    };
+
+    const updateStaff = async (staffId, payload) => {
+        const res = await axios.put(`${API_URL}/staffs/${staffId}`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const resetStaffPassword = async (staffId) => {
+        const res = await axios.put(`${API_URL}/staffs/${staffId}/reset-password`, {}, { withCredentials: true });
+        return res.data;
+    };
+
+    const deleteStaff = async (staffId) => {
+        const res = await axios.delete(`${API_URL}/staffs/${staffId}`, { withCredentials: true });
+        return res.data;
+    };
+
     //student face
     // dùng trực tiếp trong <img src>, cookie đăng nhập được gửi kèm
     const studentFacePhotoUrl = (studentId, version) =>
@@ -174,6 +210,7 @@ const createManageService = (API_URL) => {
     return {
         getAllStudent, getStudentDetail, updateStudent, resetStudentPassword, createStudent, importStudents, deleteStudent,
         getAllTeacher, getTeacherDetail, updateTeacher, resetTeacherPassword, createTeacher, importTeachers, deleteTeacher,
+        getAllStaff, getStaffDetail, updateStaff, resetStaffPassword, createStaff, importStaffs, deleteStaff,
         studentFacePhotoUrl, deleteStudentFace,
 
         getAllClasses, getClassDetail, createClass, updateClass, deleteClass,

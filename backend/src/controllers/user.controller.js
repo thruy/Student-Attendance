@@ -28,6 +28,14 @@ const ROLES = {
         codeLabel: 'Mã giảng viên',
         editableFields: ['name', 'code', 'email', 'dob', 'gender', 'ethnic', 'school', 'branch', 'trainingSystem', 'hometown', 'identificationNumber', 'phone']
     },
+    // nhân viên của trường, hiện chỉ có chức năng coi thi
+    staff: {
+        listKey: 'staffs',
+        detailKey: 'staff',
+        label: 'nhân viên',
+        codeLabel: 'Mã nhân viên',
+        editableFields: ['name', 'code', 'email', 'dob', 'gender', 'ethnic', 'school', 'branch', 'trainingSystem', 'hometown', 'identificationNumber', 'phone']
+    },
     // giáo vụ, chỉ admin quản lý
     academic_affair: {
         listKey: 'academicAffairs',
@@ -393,6 +401,32 @@ const deleteTeacher = async (req, res) => {
     }
 };
 
+// xóa nhân viên: chặn nếu nhân viên đang được phân công coi thi hoặc đã điểm danh lớp thi
+const deleteStaff = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const staff = await User.findOne({ _id: id, role: 'staff' });
+        if (!staff) {
+            return res.status(404).json({ message: 'Không tìm thấy nhân viên' });
+        }
+
+        const blocker = await findDeleteBlocker([
+            [ExamClasses.exists({ 'rooms.invigilators': id }), 'Nhân viên đang được phân công coi thi, không thể xóa'],
+            [Attendances.exists({ teacherId: id }), 'Nhân viên đã có dữ liệu điểm danh, không thể xóa']
+        ]);
+        if (blocker) {
+            return res.status(409).json({ message: blocker });
+        }
+
+        await staff.deleteOne();
+        res.status(200).json({ message: 'Đã xóa nhân viên' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
+
 // xóa giáo vụ: không có dữ liệu nào phụ thuộc vào tài khoản giáo vụ
 const deleteAcademicAffair = async (req, res) => {
     try {
@@ -409,5 +443,5 @@ const deleteAcademicAffair = async (req, res) => {
 
 module.exports = {
     getAllUsers, getUserDetail, createUser, importUsers, updateUser, getUsersForModal,
-    resetPassword, deleteStudent, deleteTeacher, deleteAcademicAffair
+    resetPassword, deleteStudent, deleteTeacher, deleteStaff, deleteAcademicAffair
 };

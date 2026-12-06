@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import teacherService from "../services/teacherService";
 import adminService from "../services/adminService";
+import staffService from "../services/staffService";
 import InfoRow from "../components/InfoRow";
 import AttendanceTable from "../components/AttendanceTable";
 import AttendanceModal from "../components/AttendanceModal";
@@ -15,10 +16,11 @@ import './timetable.css';
 
 const QR_POLLING_INTERVAL = 4000;
 
-// khác biệt giữa trang điểm danh lớp thi của giảng viên (cán bộ coi thi / giảng viên của lớp) và admin
+// khác biệt giữa trang điểm danh lớp thi của giảng viên (cán bộ coi thi / giảng viên của lớp), nhân viên (cán bộ coi thi) và admin
 // canDelete: chỉ admin được xóa phiên điểm danh, giống phiên điểm danh buổi học
 const CONFIG = {
     teacher: { service: teacherService, canDelete: false },
+    staff: { service: staffService, canDelete: false },
     admin: { service: adminService, canDelete: true }
 };
 
@@ -33,7 +35,7 @@ const permissionNote = (permissions, examDate, role) => {
         : 'Đã qua ngày thi, không thể điểm danh.';
 };
 
-// role: 'teacher' | 'admin'
+// role: 'teacher' | 'staff' | 'admin'
 function ExamAttendancePage({ role }) {
     const { service, canDelete } = CONFIG[role];
     const { classId, examCode } = useParams();

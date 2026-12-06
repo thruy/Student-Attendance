@@ -1,4 +1,5 @@
 import axios from "axios";
+import createInvigilationService from "./invigilationService";
 const API_URL = 'http://localhost:8000/api/teachers';
 
 const getTeacherTimetable = async () => {
@@ -30,42 +31,6 @@ const endQrSession = async (classId) => {
 // giảng viên chỉ xem danh sách lớp thi, không chia lớp thi
 const getClassExam = async (classId) => {
     const response = await axios.get(`${API_URL}/timetable/${classId}/exam`, { withCredentials: true });
-    return response.data;
-}
-
-// coi thi
-const getMyInvigilations = async () => {
-    const response = await axios.get(`${API_URL}/exams`, { withCredentials: true });
-    return response.data;
-}
-
-const examRoomUrl = (classId, examCode) => `${API_URL}/exams/${classId}/rooms/${encodeURIComponent(examCode)}`;
-
-const getExamRoomAttendance = async (classId, examCode) => {
-    const response = await axios.get(`${examRoomUrl(classId, examCode)}/attendance`, { withCredentials: true });
-    return response.data;
-}
-
-const saveExamRoomAttendance = async (classId, examCode, records) => {
-    const response = await axios.post(`${examRoomUrl(classId, examCode)}/attendance`, { records }, { withCredentials: true });
-    return response.data;
-}
-
-const startExamQrSession = async (classId, examCode, { duration, lat, lng, accuracy }) => {
-    const response = await axios.post(`${examRoomUrl(classId, examCode)}/qr-session`, { duration, lat, lng, accuracy }, { withCredentials: true });
-    return response.data;
-}
-
-const endExamQrSession = async (classId, examCode) => {
-    const response = await axios.post(`${examRoomUrl(classId, examCode)}/qr-session/end`, {}, { withCredentials: true });
-    return response.data;
-}
-
-// photo: Blob JPEG chụp từ camera
-const faceCheckIn = async (classId, examCode, photo) => {
-    const formData = new FormData();
-    formData.append('photo', photo, 'frame.jpg');
-    const response = await axios.post(`${examRoomUrl(classId, examCode)}/face-checkin`, formData, { withCredentials: true });
     return response.data;
 }
 
@@ -103,7 +68,8 @@ const updateTitleForStudent = async (projectId, studentId, title) => {
 const teacherService = {
     getTeacherTimetable, getAttendancePageData, saveAttendance, startQrSession, endQrSession,
     getClassExam,
-    getMyInvigilations, getExamRoomAttendance, saveExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn,
+    // coi thi
+    ...createInvigilationService(API_URL),
     getAllProjects, getProjectDetail, uploadReport, gradeStudent, updateTitleForStudent
 };
 export default teacherService;

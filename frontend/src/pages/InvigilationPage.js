@@ -3,11 +3,17 @@ import { Alert, Button, Spinner, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import teacherService from '../services/teacherService';
+import staffService from '../services/staffService';
 import { formatDateTime, formatTime } from '../utils/exam';
+import { ROLE_HOME } from '../utils/role';
 import './timetable.css';
 
-// lịch coi thi của giảng viên, mỗi dòng một lớp thi được phân công
-function InvigilationPage() {
+// cán bộ coi thi có thể là giảng viên hoặc nhân viên, cùng API khác tiền tố role
+const SERVICES = { teacher: teacherService, staff: staffService };
+
+// lịch coi thi của cán bộ coi thi, mỗi dòng một lớp thi được phân công; role: 'teacher' | 'staff'
+function InvigilationPage({ role }) {
+    const service = SERVICES[role];
     const { user } = useAuth();
     const navigate = useNavigate();
     const [exams, setExams] = useState([]);
@@ -15,11 +21,11 @@ function InvigilationPage() {
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        teacherService.getMyInvigilations()
+        service.getMyInvigilations()
             .then(data => setExams(data.exams))
             .catch(() => setError('Lỗi khi tải lịch coi thi.'))
             .finally(() => setLoading(false));
-    }, []);
+    }, [service]);
 
     if (loading) {
         return (
@@ -79,7 +85,7 @@ function InvigilationPage() {
                                 <Button
                                     variant="dark"
                                     size="sm"
-                                    onClick={() => navigate(`/teacher/invigilation/${item.classId}/${encodeURIComponent(item.examCode)}`)}
+                                    onClick={() => navigate(`${ROLE_HOME[role]}/invigilation/${item.classId}/${encodeURIComponent(item.examCode)}`)}
                                 >
                                     Điểm danh
                                 </Button>

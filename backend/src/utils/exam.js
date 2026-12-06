@@ -4,6 +4,7 @@ const Classes = require('../models/Classes');
 const ExamClasses = require('../models/ExamClasses');
 const Attendances = require('../models/Attendances');
 const { dateKeyInVN, todayInVN } = require('./attendance');
+const { isInvigilatorRole } = require('./role');
 
 // ngày thi của lớp thi (startTime và endTime luôn cùng một ngày), dạng YYYY-MM-DD theo giờ VN
 const examDateKey = (room) => dateKeyInVN(room.startTime);
@@ -99,8 +100,8 @@ const findExamConflicts = async ({ classId, rows, lockedCodes, roomMap }) => {
     });
 };
 
-// tìm lớp thi và kiểm tra quyền: admin, cán bộ coi thi của lớp thi được điểm danh; giảng viên của lớp chỉ được xem,
-// giáo vụ không có quyền điểm danh nên không được truy cập permissions:
+// tìm lớp thi và kiểm tra quyền: admin, cán bộ coi thi (giảng viên / nhân viên) của lớp thi được điểm danh;
+// giảng viên của lớp chỉ được xem, giáo vụ không có quyền điểm danh nên không được truy cập permissions:
 // QR và khuôn mặt chỉ trong ngày thi; thủ công thì cán bộ coi thi chỉ trong ngày thi, admin bất kỳ lúc nào
 const findAccessibleExamRoom = async (classId, examCode, user) => {
     if (!mongoose.isValidObjectId(classId)) return { status: 404, message: 'Không tìm thấy lớp học' };
@@ -114,7 +115,7 @@ const findAccessibleExamRoom = async (classId, examCode, user) => {
     if (!room) return { status: 404, message: 'Không tìm thấy lớp thi' };
 
     const isAdmin = user.role === 'admin';
-    const isInvigilator = user.role === 'teacher' && room.invigilators.some(id => String(id) === String(user.userId));
+    const isInvigilator = isInvigilatorRole(user) && room.invigilators.some(id => String(id) === String(user.userId));
     const isClassTeacher = user.role === 'teacher' && String(cls.teacherId) === String(user.userId);
     if (!isAdmin && !isInvigilator && !isClassTeacher) {
         return { status: 403, message: 'Bạn không có quyền truy cập lớp thi này' };

@@ -3,5 +3,6 @@ export const ROLE_HOME = {
     student: '/student',
     teacher: '/teacher',
     admin: '/admin',
-    academic_affair: '/academic-affair'
+    academic_affair: '/academic-affair',
+    staff: '/staff'
 };

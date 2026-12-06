@@ -45,7 +45,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           {/* link trong mã QR điểm danh, trang tự xử lý trường hợp không phải sinh viên */}
-          <Route path="/attendance/verify" element={<RoleRoute allowedRoles={['student', 'teacher', 'admin', 'academic_affair']}><AttendanceVerifyPage /></RoleRoute>} />
+          <Route path="/attendance/verify" element={<RoleRoute allowedRoles={['student', 'teacher', 'admin', 'academic_affair', 'staff']}><AttendanceVerifyPage /></RoleRoute>} />
           {/* student */}
           <Route path='/student' element={<RoleRoute allowedRoles={['student']}><MainLayout /></RoleRoute>}>
             <Route index element={<Main />} />
@@ -65,11 +65,20 @@ function App() {
             <Route path='teaching' element={<TimetablePage role="teacher" />} />
             <Route path="teaching/attendance/:classId" element={<AttendancePage />} />
             <Route path="teaching/exam/:classId" element={<ExamRoomPage role="teacher" />} />
-            <Route path='invigilation' element={<InvigilationPage />} />
+            <Route path='invigilation' element={<InvigilationPage role="teacher" />} />
             <Route path='invigilation/:classId/:examCode' element={<ExamAttendancePage role="teacher" />} />
             <Route path='project' element={projectPage} />
             <Route path='support' element={supportPage} />
             <Route path='contact' element={contactPage} />
+            <Route path='profile' element={<UserProfilePage />} />
+            <Route path='setting' element={settingPage} />
+          </Route>
+
+          {/* nhân viên: hiện chỉ có coi thi, dùng chung trang coi thi với giảng viên */}
+          <Route path='/staff' element={<RoleRoute allowedRoles={['staff']}><MainLayout /></RoleRoute>}>
+            <Route index element={<Main />} />
+            <Route path='invigilation' element={<InvigilationPage role="staff" />} />
+            <Route path='invigilation/:classId/:examCode' element={<ExamAttendancePage role="staff" />} />
             <Route path='profile' element={<UserProfilePage />} />
             <Route path='setting' element={settingPage} />
           </Route>
@@ -80,6 +89,7 @@ function App() {
             {/* key theo role để reset state (trang, tìm kiếm) khi chuyển giữa các trang quản lý */}
             <Route path='student' element={<UserManagePage key="student" role="student" />} />
             <Route path='teacher' element={<UserManagePage key="teacher" role="teacher" />} />
+            <Route path='staff' element={<UserManagePage key="staff" role="staff" />} />
             <Route path='academic-affair' element={<UserManagePage key="academic_affair" role="academic_affair" />} />
             <Route path='class' element={<ClassManagePage />} />
             <Route path='room' element={<RoomManagePage />} />
@@ -97,6 +107,7 @@ function App() {
             <Route index element={<Main />} />
             <Route path='student' element={<UserManagePage key="student" role="student" />} />
             <Route path='teacher' element={<UserManagePage key="teacher" role="teacher" />} />
+            <Route path='staff' element={<UserManagePage key="staff" role="staff" />} />
             <Route path='class' element={<ClassManagePage />} />
             <Route path="class/:classId" element={<AdminAttendancePage />} />
             <Route path="class/:classId/exam" element={<ExamRoomPage role="academic_affair" />} />

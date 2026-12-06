@@ -1,4 +1,4 @@
-// nhập sinh viên / giảng viên từ Excel: tạo file mẫu, đọc file, xuất các dòng lỗi
+// nhập sinh viên / giảng viên / nhân viên từ Excel: tạo file mẫu, đọc file, xuất các dòng lỗi
 // exceljs khá nặng nên chỉ tải khi cần (không nằm trong bundle chính)
 import { getProfileLabels } from './profileLabels';
 
@@ -20,7 +20,7 @@ export const importHeaders = (role) => ({
 // tên cột được chấp nhận khi đọc file (đã chuẩn hóa: chữ thường, bỏ phần trong ngoặc)
 const HEADER_ALIASES = {
     name: ['họ và tên', 'họ tên', 'tên'],
-    code: ['mã số sinh viên', 'mssv', 'mã số giảng viên', 'mã giảng viên', 'msgv', 'mã'],
+    code: ['mã số sinh viên', 'mssv', 'mã số giảng viên', 'mã giảng viên', 'msgv', 'mã số nhân viên', 'mã nhân viên', 'msnv', 'mã'],
     email: ['email', 'e-mail'],
     gender: ['giới tính'],
     dob: ['ngày sinh']

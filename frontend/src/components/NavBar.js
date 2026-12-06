@@ -13,6 +13,7 @@ const NAV_LINKS = {
     admin: [
         { to: 'student', label: 'Sinh viên' },
         { to: 'teacher', label: 'Giảng viên' },
+        { to: 'staff', label: 'Nhân viên' },
         { to: 'academic-affair', label: 'Giáo vụ' },
         { to: 'class', label: 'Lớp học' },
         { to: 'room', label: 'Phòng thi' },
@@ -21,8 +22,12 @@ const NAV_LINKS = {
     academic_affair: [
         { to: 'student', label: 'Sinh viên' },
         { to: 'teacher', label: 'Giảng viên' },
+        { to: 'staff', label: 'Nhân viên' },
         { to: 'class', label: 'Lớp học' },
         { to: 'room', label: 'Phòng thi' }
+    ],
+    staff: [
+        { to: 'invigilation', label: 'Coi thi' }
     ],
     teacher: [
         { to: 'teaching', label: 'Giảng dạy' },

@@ -54,7 +54,8 @@ function ExamRoomPage({ role }) {
     const keyRef = useRef(0);
 
     const [classInfo, setClassInfo] = useState(null);
-    const [teachers, setTeachers] = useState([]);
+    // người có thể coi thi: giảng viên và nhân viên
+    const [invigilators, setInvigilators] = useState([]);
     const [roomOptions, setRoomOptions] = useState([]);
     const [rows, setRows] = useState([]);
     // lớp thi đã lưu theo mã: chỉ lớp thi đã lưu mới mở được trang điểm danh,
@@ -96,7 +97,7 @@ function ExamRoomPage({ role }) {
         service.getClassExam(classId)
             .then(res => {
                 setClassInfo(res.class);
-                setTeachers(res.teachers);
+                setInvigilators(res.invigilatorOptions);
                 setRoomOptions(res.roomOptions);
                 applyExam(res.exam, res.class);
             })
@@ -107,7 +108,10 @@ function ExamRoomPage({ role }) {
     const students = useMemo(() => classInfo?.students || [], [classInfo]);
     const studentMap = useMemo(() => Object.fromEntries(students.map(s => [s.id, s])), [students]);
     const roomMap = useMemo(() => Object.fromEntries(roomOptions.map(r => [r._id, r])), [roomOptions]);
-    const teacherOptions = useMemo(() => teachers.map(t => ({ value: t._id, label: `${t.name} (${t.code})` })), [teachers]);
+    const invigilatorOptions = useMemo(() => invigilators.map(u => ({
+        value: u._id,
+        label: `${u.name} (${u.code})${u.role === 'staff' ? ' - nhân viên' : ''}`
+    })), [invigilators]);
     const unassigned = useMemo(() => {
         const assigned = new Set(rows.flatMap(r => r.students));
         return students.filter(s => !assigned.has(s.id)).sort(compareVietnameseName);
@@ -295,8 +299,8 @@ function ExamRoomPage({ role }) {
                                                     {...selectProps}
                                                     isMulti
                                                     placeholder="Chọn cán bộ coi thi"
-                                                    options={teacherOptions}
-                                                    value={teacherOptions.filter(o => row.invigilators.includes(o.value))}
+                                                    options={invigilatorOptions}
+                                                    value={invigilatorOptions.filter(o => row.invigilators.includes(o.value))}
                                                     onChange={(selected) => updateRow(index, 'invigilators', selected.map(o => o.value))}
                                                     isDisabled={disabled}
                                                 />
