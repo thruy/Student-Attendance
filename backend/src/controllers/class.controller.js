@@ -4,6 +4,7 @@ const Attendances = require('../models/Attendances');
 const ExamClasses = require('../models/ExamClasses');
 const { formatClassDetail, loadClassDetail, findAccessibleClass } = require('../utils/class');
 const { getLockedExamCodes } = require('../utils/exam');
+const { isAllowedSemester, SEMESTER_ERROR } = require('../utils/semester');
 
 // sinh viên được quản lý qua API thêm/xóa sinh viên riêng, không sửa qua updateClass
 const EDITABLE_CLASS_FIELDS = ['subjectCode', 'name', 'classCode', 'type', 'semester', 'teacherId', 'date', 'schedule'];
@@ -166,6 +167,10 @@ const updateClass = async (req, res) => {
             if (!teacher) {
                 return res.status(400).json({ message: 'Giảng viên không hợp lệ' });
             }
+        }
+
+        if (updates.semester !== undefined && !isAllowedSemester(updates.semester, cls.semester)) {
+            return res.status(400).json({ message: SEMESTER_ERROR });
         }
 
         EDITABLE_CLASS_FIELDS.forEach(key => {

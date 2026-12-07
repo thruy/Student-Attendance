@@ -1,5 +1,3 @@
-// kỳ học mặc định khi xem các lớp thi dùng phòng
-export const DEFAULT_SEMESTER = '20251';
 
 // form phòng thi giữ giá trị dạng chuỗi; active: '' (chưa chọn) | 'true' | 'false'
 export const EMPTY_ROOM_FORM = { code: '', name: '', capacity: '', building: '', description: '', active: '' };

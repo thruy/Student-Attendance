@@ -6,7 +6,8 @@ import studentService from '../services/studentService';
 import ReportUploadModal from '../components/ReportUploadModal';
 import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
 import { formatDateTime } from '../utils/exam';
-import { DEFAULT_PROJECT_SEMESTER, PROJECT_SEMESTERS, formatScore } from '../utils/project';
+import { formatScore } from '../utils/project';
+import { DEFAULT_SEMESTER, SEMESTERS } from '../utils/semester';
 import './timetable.css';
 
 // các lớp đồ án của sinh viên: đề tài, điểm, nhận xét; nộp / xem lại báo cáo PDF (không nộp lại được khi đã có điểm)
@@ -21,7 +22,7 @@ function StudentProjectPage() {
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
     const [totalPages, setTotalPages] = useState(1);
-    const [selectedSemester, setSelectedSemester] = useState(DEFAULT_PROJECT_SEMESTER);
+    const [selectedSemester, setSelectedSemester] = useState(DEFAULT_SEMESTER);
     const [uploadProject, setUploadProject] = useState(null);
 
     const fetchProjects = useCallback(async () => {
@@ -67,7 +68,7 @@ function StudentProjectPage() {
                 <Col md={2}>
                     <Form.Select value={selectedSemester} className="semester-select"
                         onChange={(e) => { setSelectedSemester(e.target.value); setPage(1); }}>
-                        {PROJECT_SEMESTERS.map(item => <option key={item} value={item}>{item}</option>)}
+                        {SEMESTERS.map(item => <option key={item} value={item}>{item}</option>)}
                     </Form.Select>
                 </Col>
                 <Col md={6}>

@@ -1,5 +1,6 @@
 const { body, param, validationResult } = require('express-validator');
 const mongoose = require('mongoose');
+const { SEMESTERS, SEMESTER_ERROR } = require('../utils/semester');
 const SIS_EMAIL_REGEX = /^[a-zA-Z]+\.[a-zA-Z]+\d{6}@sis\.hust\.edu\.vn$/;
 const DAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 
@@ -103,7 +104,7 @@ const createClassValidate = [
         .notEmpty().withMessage('Loại lớp không được để trống')
         .isIn(['Lý thuyết', 'Bài tập', 'Thực hành']).withMessage('Loại lớp không hợp lệ'),
     body('semester')
-        .matches(/^\d{5}$/).withMessage('Học kỳ không hợp lệ'),
+        .isIn(SEMESTERS).withMessage(SEMESTER_ERROR),
     body('teacherId')
         .custom(value => mongoose.Types.ObjectId.isValid(value)).withMessage('Giảng viên không hợp lệ'),
     body('date')
@@ -138,9 +139,10 @@ const updateClassValidate = [
     body('type')
         .optional()
         .isIn(['Lý thuyết', 'Bài tập', 'Thực hành']).withMessage('Loại lớp không hợp lệ'),
+    // sửa lớp: chỉ kiểm tra định dạng ở đây, updateClass kiểm tra thuộc danh sách (cho phép giữ học kỳ đang lưu)
     body('semester')
         .optional()
-        .matches(/^\d{5}$/).withMessage('Học kỳ không hợp lệ'),
+        .matches(/^\d{5}$/).withMessage(SEMESTER_ERROR),
     body('teacherId')
         .optional()
         .isMongoId().withMessage('teacherId không hợp lệ'),

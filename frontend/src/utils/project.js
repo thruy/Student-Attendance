@@ -1,10 +1,7 @@
-// lớp đồ án: học kỳ, điểm, kiểm tra file báo cáo (khớp với backend)
-export const PROJECT_SEMESTERS = ['20252', '20251', '20243', '20242', '20241', '20233', '20232', '20231'];
-export const DEFAULT_PROJECT_SEMESTER = '20251';
+// lớp đồ án: điểm, kiểm tra file báo cáo (khớp với backend); học kỳ lấy từ utils/semester.js
+export const MAX_REPORT_MB = 30; // khớp MAX_REPORT_BYTES ở backend
 
-export const MAX_REPORT_MB = 20;
-
-// chỉ nhận PDF tối đa 20MB, trả về thông báo lỗi hoặc '' nếu hợp lệ (backend kiểm tra lại chữ ký file)
+// chỉ nhận PDF tối đa MAX_REPORT_MB, trả về thông báo lỗi hoặc '' nếu hợp lệ (backend kiểm tra lại chữ ký file)
 export const validateReportFile = (file) => {
     if (!file) return 'Vui lòng chọn file báo cáo';
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);

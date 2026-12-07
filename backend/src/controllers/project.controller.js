@@ -4,6 +4,7 @@ const Projects = require('../models/Project');
 const {
     reportPathOf, saveReportFile, removeReportFile, memberHasData, formatReport, formatMember, compareMembers
 } = require('../utils/project');
+const { isAllowedSemester, SEMESTER_ERROR } = require('../utils/semester');
 
 // các trường thông tin lớp đồ án được tạo/sửa, danh sách sinh viên quản lý qua API riêng
 const PROJECT_FIELDS = ['subjectCode', 'name', 'projectCode', 'semester', 'teacherId'];
@@ -51,10 +52,11 @@ const parseScore = (value) => {
     return { value: Math.round(score * 100) / 100 };
 };
 
-// kiểm tra thông tin lớp đồ án; khi sửa truyền excludeId = lớp đang sửa (chỉ kiểm tra trường được gửi)
+// kiểm tra thông tin lớp đồ án; khi sửa truyền existing = lớp đang sửa ({ _id, semester }, chỉ kiểm tra trường được gửi)
 // trả về { data } (đã chuẩn hóa) hoặc { error }
-const parseProjectInfo = async (body, excludeId = null) => {
-    const partial = !!excludeId;
+const parseProjectInfo = async (body, existing = null) => {
+    const partial = !!existing;
+    const excludeId = existing?._id ?? null;
     const data = {};
     for (const field of PROJECT_FIELDS) {
         const value = body[field];
@@ -65,7 +67,8 @@ const parseProjectInfo = async (body, excludeId = null) => {
     for (const [field, max] of Object.entries(MAX_TEXT_LENGTH)) {
         if (data[field] && data[field].length > max) return { error: `Thông tin không được vượt quá ${max} ký tự` };
     }
-    if (data.semester && !/^\d{5}$/.test(data.semester)) return { error: 'Học kỳ không hợp lệ' };
+    // tạo mới phải thuộc danh sách học kỳ; sửa thì được giữ học kỳ đang lưu
+    if (data.semester && !isAllowedSemester(data.semester, existing?.semester)) return { error: SEMESTER_ERROR };
     // unique index vẫn chặn khi 2 request cùng lúc (sendDuplicateOr500), kiểm tra trước để báo lỗi rõ ràng
     if (data.projectCode && await Projects.exists({ projectCode: data.projectCode, _id: { $ne: excludeId } })) {
         return { error: 'Mã lớp đồ án đã tồn tại' };
@@ -287,7 +290,7 @@ const updateProjectInfo = async (req, res) => {
         const { projectId } = req.params;
         if (!isId(projectId)) return res.status(404).json({ message: NOT_FOUND });
 
-        const existing = await Projects.findById(projectId).select('members');
+        const existing = await Projects.findById(projectId).select('semester members');
         if (!existing) {
             return res.status(404).json({ message: NOT_FOUND });
         }
@@ -295,7 +298,7 @@ const updateProjectInfo = async (req, res) => {
             return res.status(409).json({ message: lockedMessage('chỉnh sửa thông tin') });
         }
 
-        const { data, error } = await parseProjectInfo(req.body, projectId);
+        const { data, error } = await parseProjectInfo(req.body, existing);
         if (error) return res.status(400).json({ message: error });
 
         const project = await Projects.findByIdAndUpdate(projectId, { $set: data }, { returnDocument: 'after', runValidators: true });

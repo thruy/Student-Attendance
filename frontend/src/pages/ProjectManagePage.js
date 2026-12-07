@@ -8,7 +8,7 @@ import teacherService from '../services/teacherService';
 import ProjectFormModal from '../components/ProjectFormModal';
 import ProjectStudentModal from '../components/ProjectStudentModal';
 import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
-import { DEFAULT_PROJECT_SEMESTER, PROJECT_SEMESTERS } from '../utils/project';
+import { DEFAULT_SEMESTER, SEMESTERS } from '../utils/semester';
 import './timetable.css';
 
 // khác biệt giữa trang lớp đồ án của admin (thêm/sửa/xóa, quản lý sinh viên, chấm điểm), giáo vụ (chỉ quản lý lớp,
@@ -49,7 +49,7 @@ function ProjectManagePage({ role }) {
     const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
     const [totalPages, setTotalPages] = useState(1);
     const [inputValue, setInputValue] = useState('');
-    const [selectedSemester, setSelectedSemester] = useState(DEFAULT_PROJECT_SEMESTER);
+    const [selectedSemester, setSelectedSemester] = useState(DEFAULT_SEMESTER);
     const [teachers, setTeachers] = useState([]);
     // lớp đồ án đang sửa (null = thêm mới), showForm: đang mở modal thêm/sửa
     const [editingProject, setEditingProject] = useState(null);
@@ -135,7 +135,7 @@ function ProjectManagePage({ role }) {
                     <Col md={2}>
                         <Form.Select value={selectedSemester} className="semester-select"
                             onChange={(e) => { setSelectedSemester(e.target.value); setPage(1); }}>
-                            {PROJECT_SEMESTERS.map(item => <option key={item} value={item}>{item}</option>)}
+                            {SEMESTERS.map(item => <option key={item} value={item}>{item}</option>)}
                         </Form.Select>
                     </Col>
                     <Col md={6}>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Form, Modal, Button, ModalBody } from "react-bootstrap";
+import { semesterOptions } from "../utils/semester";
 
 const days = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
-const semesters = ['20251', '20243', '20242', '20241', '20233', '20232', '20231'];
 
 function ClassEditModal({ show, onHide, classInfo, onSave, teachers }) {
     const [formData, setFormData] = useState({
@@ -66,8 +66,8 @@ function ClassEditModal({ show, onHide, classInfo, onSave, teachers }) {
                     <Form.Group className="mb-3">
                         <Form.Label>Học kỳ</Form.Label>
                         <Form.Select value={formData.semester} onChange={(e) => setFormData({ ...formData, semester: e.target.value })}>
-                            {semesters.map((item) => (
-                                <option value={item}>{item}</option>
+                            {semesterOptions(formData.semester).map((item) => (
+                                <option key={item} value={item}>{item}</option>
                             ))}
                         </Form.Select>
                     </Form.Group>

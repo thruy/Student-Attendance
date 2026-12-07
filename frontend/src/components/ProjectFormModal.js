@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Modal } from 'react-bootstrap';
-import { PROJECT_SEMESTERS } from '../utils/project';
+import { semesterOptions } from '../utils/semester';
 
 const EMPTY_FORM = { subjectCode: '', name: '', projectCode: '', semester: '', teacherId: '' };
 
@@ -44,9 +44,7 @@ function ProjectFormModal({ show, onHide, project, teachers, onSave }) {
     };
 
     // học kỳ cũ không còn trong danh sách mặc định vẫn hiện được khi sửa
-    const semesters = form.semester && !PROJECT_SEMESTERS.includes(form.semester)
-        ? [form.semester, ...PROJECT_SEMESTERS]
-        : PROJECT_SEMESTERS;
+    const semesters = semesterOptions(form.semester);
 
     return (
         <Modal show={show} onHide={onHide} backdrop="static" keyboard={false} centered>

@@ -1,7 +1,8 @@
 const multer = require('multer');
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const MAX_REPORT_BYTES = 20 * 1024 * 1024;
+const MAX_REPORT_MB = 30; // khớp MAX_REPORT_MB ở frontend (utils/project.js)
+const MAX_REPORT_BYTES = MAX_REPORT_MB * 1024 * 1024;
 
 // frontend luôn chuyển ảnh sang JPEG (canvas) trước khi gửi, kiểm tra cả chữ ký file chứ không chỉ mimetype
 const isJpeg = (buffer) => buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
@@ -37,7 +38,7 @@ const photoUpload = (req, res, next) => {
 const reportUpload = (req, res, next) => {
     reportMulter(req, res, (err) => {
         if (err) {
-            const message = err.code === 'LIMIT_FILE_SIZE' ? 'File báo cáo không được vượt quá 20MB' : 'Tải file báo cáo lên thất bại';
+            const message = err.code === 'LIMIT_FILE_SIZE' ? `File báo cáo không được vượt quá ${MAX_REPORT_MB}MB` : 'Tải file báo cáo lên thất bại';
             return res.status(400).json({ message });
         }
         if (!req.file) { return res.status(400).json({ message: 'Thiếu file báo cáo' }); }

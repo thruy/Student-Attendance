@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
 import RoomFormFields from "./RoomFormFields";
-import { DEFAULT_SEMESTER, roomServerErrors, toRoomForm, toRoomPayload, validateRoomForm } from "../utils/room";
+import { roomServerErrors, toRoomForm, toRoomPayload, validateRoomForm } from "../utils/room";
+import { DEFAULT_SEMESTER, SEMESTERS } from "../utils/semester";
 import { formatDateTime } from "../utils/exam";
 
 // chi tiết + sửa phòng thi, phía dưới là các lớp thi dùng phòng trong kỳ học được chọn
@@ -12,7 +13,6 @@ function RoomDetailModal({ show, onHide, roomId, service, onSave }) {
     const [message, setMessage] = useState('');
     const [saving, setSaving] = useState(false);
     const [semester, setSemester] = useState(DEFAULT_SEMESTER);
-    const [semesters, setSemesters] = useState([DEFAULT_SEMESTER]);
     const [examClasses, setExamClasses] = useState([]);
     const [loadingExams, setLoadingExams] = useState(false);
 
@@ -26,7 +26,6 @@ function RoomDetailModal({ show, onHide, roomId, service, onSave }) {
         service.getRoomDetail(roomId, DEFAULT_SEMESTER)
             .then(res => {
                 setForm(toRoomForm(res.room));
-                setSemesters([...new Set([DEFAULT_SEMESTER, ...res.semesters])].sort().reverse());
                 setExamClasses(res.examClasses);
             })
             .catch(err => setMessage(err.response?.data?.message || 'Lỗi khi tải thông tin phòng thi'));
@@ -80,7 +79,7 @@ function RoomDetailModal({ show, onHide, roomId, service, onSave }) {
                         <div className="d-flex align-items-center gap-3 mt-4 mb-2">
                             <h6 className="fw-bold mb-0">Lớp thi sử dụng phòng</h6>
                             <Form.Select size="sm" style={{ width: '140px' }} value={semester} onChange={(e) => handleSemesterChange(e.target.value)}>
-                                {semesters.map(s => <option key={s} value={s}>{s}</option>)}
+                                {SEMESTERS.map(s => <option key={s} value={s}>{s}</option>)}
                             </Form.Select>
                             {loadingExams && <Spinner animation="border" size="sm" />}
                         </div>

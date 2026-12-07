@@ -9,6 +9,7 @@ import ClassStudentModal from '../components/ClassStudentModal';
 import TablePagination, { DEFAULT_PAGE_SIZE } from '../components/TablePagination';
 import './timetable.css';
 import { formatSchedule } from '../utils/schedule';
+import { DEFAULT_SEMESTER, SEMESTERS } from '../utils/semester';
 
 const ALL_TEACHERS_LIMIT = 1000;
 
@@ -25,11 +26,10 @@ function ClassManagePage() {
     const [chosenClass, setChosenClass] = useState(null);
     const [showEdit, setShowEdit] = useState(false);
     const [showAdd, setShowAdd] = useState(false);
-    const [selectedSemester, setSelectedSemester] = useState("20251");
+    const [selectedSemester, setSelectedSemester] = useState(DEFAULT_SEMESTER);
     const [teachers, setTeachers] = useState([]);
     const [showAddStudents, setShowAddStudents] = useState(false);
     const navigate = useNavigate();
-    const semesters = ['20252', '20251', '20243', '20242', '20241', '20233', '20232', '20231'];
 
     // tải lại theo đúng bộ lọc hiện tại (trang, số dòng, tìm kiếm, học kỳ), dùng chung cho lần đầu và sau khi thêm/sửa/xóa
     const fetchClasses = useCallback(async () => {
@@ -127,7 +127,7 @@ function ClassManagePage() {
                     <Row className="align-items-center mb-4">
                         <Col md={2}>
                             <Form.Select value={selectedSemester} onChange={(e) => { setSelectedSemester(e.target.value); setPage(1); }} className="semester-select" >
-                                {semesters.map((item) => (
+                                {SEMESTERS.map((item) => (
                                     <option key={item} value={item}>{item}</option>
                                 ))}
                             </Form.Select>

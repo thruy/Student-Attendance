@@ -7,9 +7,8 @@ import studentService from '../services/studentService';
 import teacherService from '../services/teacherService';
 import ClassInfoModal from '../components/ClassInfoModal';
 import { formatSchedule } from '../utils/schedule';
+import { DEFAULT_SEMESTER, SEMESTERS } from '../utils/semester';
 import './timetable.css';
-
-const SEMESTERS = ['20252', '20251', '20243', '20242', '20241', '20233', '20232', '20231'];
 
 // khác biệt giữa thời khóa biểu của sinh viên và giảng viên
 const CONFIG = {
@@ -45,7 +44,7 @@ function TimetablePage({ role }) {
     const [error, setError] = useState(null);
     const [showModal, setShowModal] = useState(false);
     const [selectedClass, setSelectedClass] = useState(null);
-    const [selectedSemester, setSelectedSemester] = useState('20251');
+    const [selectedSemester, setSelectedSemester] = useState(DEFAULT_SEMESTER);
     const [inputValue, setInputValue] = useState('');
 
     useEffect(() => {
