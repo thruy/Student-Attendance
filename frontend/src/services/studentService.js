@@ -16,16 +16,17 @@ const getStudentProjects = async ({ page, limit, search, semester }) => {
     return res.data;
 };
 
-const uploadReport = async (projectId, studentId, file) => {
+// file: File PDF, sinh viên chỉ nộp được báo cáo của mình và khi chưa có điểm
+const uploadReport = async (projectId, file) => {
     const formData = new FormData();
     formData.append('file', file);
-    const response = await axios.put(
-        `${API_URL}/projects/${projectId}/students/${studentId}/report`,
-        formData,
-        { withCredentials: true, headers: { 'Content-Type': 'multipart/form-data' } }
-    );
+    const response = await axios.put(`${API_URL}/projects/${projectId}/report`, formData, { withCredentials: true });
     return response.data;
 };
+
+// dùng trực tiếp trong <a href>, cookie đăng nhập được gửi kèm
+const reportUrl = (projectId, version) =>
+    `${API_URL}/projects/${projectId}/report${version ? `?v=${encodeURIComponent(version)}` : ''}`;
 
 const getQrSessionInfo = async (token) => {
     const response = await axios.get(`${API_URL}/attendance/qr`, { params: { token }, withCredentials: true });
@@ -60,7 +61,7 @@ const uploadFacePhoto = async (photo) => {
 const facePhotoUrl = (version) => `${API_URL}/face/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`;
 
 const studentService = {
-    getStudentTimetable, getInfoOfClass, getStudentProjects, uploadReport, getQrSessionInfo, checkInByQr, getMyExams,
+    getStudentTimetable, getInfoOfClass, getStudentProjects, uploadReport, reportUrl, getQrSessionInfo, checkInByQr, getMyExams,
     getFaceStatus, uploadFacePhoto, facePhotoUrl
 };
 export default studentService;

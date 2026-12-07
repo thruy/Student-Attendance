@@ -1,5 +1,6 @@
 import axios from "axios";
 import createManageService from "./manageService";
+import createProjectService from "./projectService";
 const API_URL = 'http://localhost:8000/api/admin';
 
 //class attendance
@@ -80,75 +81,8 @@ const faceCheckIn = async (classId, examCode, photo) => {
     return res.data;
 };
 
-//projects
-const createProject = async (data) => {
-    const response = await axios.post(`${API_URL}/projects`, data, { withCredentials: true });
-    return response.data;
-};
-
-const getStudentsForProjectModal = async (search = '') => {
-    const res = await axios.get(`${API_URL}/projects/students/all`, { params: { search }, withCredentials: true });
-    return res.data;
-};
-
-const getTeachersForProjectModal = async (search = '') => {
-    const res = await axios.get(`${API_URL}/projects/teachers/all`, { params: { search }, withCredentials: true });
-    return res.data;
-};
-
-const addStudentToProject = async (projectId, studentId) => {
-    const response = await axios.post(`${API_URL}/projects/${projectId}/students`, { studentId }, { withCredentials: true });
-    return response.data;
-};
-
-const removeStudentFromProject = async (projectId, studentId) => {
-    const response = await axios.delete(`${API_URL}/projects/${projectId}/students/${studentId}`, { withCredentials: true });
-    return response.data;
-};
-
-const getAllProjects = async ({ page, limit, search, semester }) => {
-    const res = await axios.get(`${API_URL}/projects`, { params: { page, limit, search, semester }, withCredentials: true });
-    return res.data;
-};
-
-const getProjectDetail = async (projectId) => {
-    const res = await axios.get(`${API_URL}/projects/${projectId}`, { withCredentials: true });
-    return res.data;
-};
-
-const updateProjectInfo = async (projectId, payload) => {
-    const res = await axios.put(`${API_URL}/projects/${projectId}`, payload, { withCredentials: true });
-    return res.data;
-};
-
-const uploadReport = async (projectId, studentId, file) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const response = await axios.put(
-        `${API_URL}/projects/${projectId}/students/${studentId}/report`,
-        formData,
-        { withCredentials: true, headers: { 'Content-Type': 'multipart/form-data' } }
-    );
-    return response.data;
-};
-
-const gradeStudent = async (projectId, studentId, data) => {
-    const response = await axios.put(`${API_URL}/projects/${projectId}/students/${studentId}/grade`, data, { withCredentials: true });
-    return response.data;
-};
-
-const updateTitleForStudent = async (projectId, studentId, title) => {
-    const response = await axios.put(`${API_URL}/projects/${projectId}/students/${studentId}/title`, { title }, { withCredentials: true });
-    return response.data;
-};
-
-const deleteProject = async (projectId) => {
-    const response = await axios.delete(`${API_URL}/projects/${projectId}`, { withCredentials: true });
-    return response.data;
-};
-
 const adminService = {
-    // sinh viên, giảng viên, lớp học, lớp thi, phòng thi: dùng chung với giáo vụ
+    // sinh viên, giảng viên, nhân viên, lớp học, lớp thi, phòng thi, lớp đồ án: dùng chung với giáo vụ
     ...createManageService(API_URL),
     getAllAcademicAffair, getAcademicAffairDetail, createAcademicAffair, updateAcademicAffair,
     resetAcademicAffairPassword, deleteAcademicAffair,
@@ -156,8 +90,7 @@ const adminService = {
     saveAttendance, deleteAttendance,
     getExamRoomAttendance, saveExamRoomAttendance, deleteExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn,
 
-    getAllProjects, getProjectDetail, createProject, updateProjectInfo, deleteProject,
-    getStudentsForProjectModal, getTeachersForProjectModal, addStudentToProject, removeStudentFromProject,
-    uploadReport, gradeStudent, updateTitleForStudent
+    // đề tài, chấm điểm, báo cáo đồ án (giáo vụ không có)
+    ...createProjectService(API_URL)
 };
 export default adminService;

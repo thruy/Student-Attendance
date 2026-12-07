@@ -24,7 +24,8 @@ const NAV_LINKS = {
         { to: 'teacher', label: 'Giảng viên' },
         { to: 'staff', label: 'Nhân viên' },
         { to: 'class', label: 'Lớp học' },
-        { to: 'room', label: 'Phòng thi' }
+        { to: 'room', label: 'Phòng thi' },
+        { to: 'project', label: 'Đồ án' }
     ],
     staff: [
         { to: 'invigilation', label: 'Coi thi' }

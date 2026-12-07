@@ -5,7 +5,7 @@ const attendanceController = require('../controllers/attendance.controller');
 const projectController = require('../controllers/project.controller');
 const examController = require('../controllers/exam.controller');
 const faceController = require('../controllers/face.controller');
-const { photoUpload } = require('../middleware/upload.middleware');
+const { photoUpload, reportUpload } = require('../middleware/upload.middleware');
 const { verifyToken } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 
@@ -14,11 +14,15 @@ route.use(verifyToken, authorize('student'));
 
 route.get('/timetable', classController.getMyTimetable);
 route.get('/classes/:id/students', classController.getClassInfo);
+
+// lớp đồ án: xem đề tài / điểm, nộp và xem lại báo cáo PDF của mình
 route.get('/projects', projectController.getMyProjects);
-route.put('/projects/:projectId/students/:studentId/report', projectController.uploadReport);
+route.get('/projects/:projectId/report', projectController.getReport);
+route.put('/projects/:projectId/report', reportUpload, projectController.uploadReport);
 route.get('/attendance/qr', attendanceController.getQrSessionInfo);
 route.post('/attendance/qr', attendanceController.checkInByQr);
 route.get('/exams', examController.getMyExams);
+
 // ảnh khuôn mặt để điểm danh lớp thi, chỉ tải lên 1 lần
 route.get('/face', faceController.getMyFace);
 route.post('/face', photoUpload, faceController.uploadMyFace);

@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Container, Form, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Card, Container, Form, Spinner, Table } from "react-bootstrap";
 import { CalendarCheck, InfoCircle, Trash3 } from "react-bootstrap-icons";
 import Select from "react-select";
 import { useNavigate, useParams } from "react-router-dom";
@@ -117,6 +117,8 @@ function ExamRoomPage({ role }) {
         return students.filter(s => !assigned.has(s.id)).sort(compareVietnameseName);
     }, [students, rows]);
     const hasLocked = rows.some(r => r.locked);
+    // mọi lớp thi đều đã khóa: không còn gì để chia lại (thêm lớp thi mới cũng không chuyển được sinh viên vào)
+    const allLocked = rows.length > 0 && rows.every(r => r.locked);
 
     const showErrors = (list) => { setSuccess(''); setErrors(list); };
 
@@ -229,7 +231,9 @@ function ExamRoomPage({ role }) {
                 <h5 className="fw-bold">{title}</h5>
                 <div className="text-muted mb-2">
                     Lớp có {students.length} sinh viên, {rows.length} lớp thi
-                    {hasLocked && '. Lớp thi đã điểm danh hoặc đã thi bị khóa, không thể sửa hay xóa'}
+                    {allLocked
+                        ? '. Tất cả lớp thi đã điểm danh hoặc đã thi nên bị khóa, không thể chia lại'
+                        : hasLocked && '. Lớp thi đã điểm danh hoặc đã thi bị khóa, không thể sửa hay xóa'}
                 </div>
 
                 {errors.length > 0 && (
@@ -271,7 +275,6 @@ function ExamRoomPage({ role }) {
                                             <td>
                                                 <Form.Control size="sm" value={row.examCode} disabled={disabled}
                                                     onChange={(e) => updateRow(index, 'examCode', e.target.value)} />
-                                                {row.locked && <Badge bg="secondary" className="mt-1">Đã khóa</Badge>}
                                             </td>
                                             <td>
                                                 <Select
@@ -333,7 +336,7 @@ function ExamRoomPage({ role }) {
                             </tbody>
                         </Table>
                         {!readOnly && (
-                            <Button variant="outline-dark" size="sm" onClick={addRow}>Thêm phòng thi</Button>
+                            <Button variant="outline-dark" onClick={addRow} disabled={saving || allLocked}>Thêm phòng thi</Button>
                         )}
                     </>
                 )}
@@ -380,7 +383,7 @@ function ExamRoomPage({ role }) {
                     {!readOnly && (
                         <div className="ms-auto d-flex gap-2">
                             <Button variant="outline-danger" onClick={handleClear} disabled={saving || hasLocked}>Xóa danh sách</Button>
-                            <Button variant="dark" onClick={handleSave} disabled={saving}>
+                            <Button variant="dark" onClick={handleSave} disabled={saving || allLocked}>
                                 {saving ? 'Đang lưu...' : 'Lưu'}
                             </Button>
                         </div>

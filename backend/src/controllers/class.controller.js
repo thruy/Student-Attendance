@@ -3,7 +3,6 @@ const Classes = require('../models/Classes');
 const Attendances = require('../models/Attendances');
 const ExamClasses = require('../models/ExamClasses');
 const { formatClassDetail, loadClassDetail, findAccessibleClass } = require('../utils/class');
-const { toDateKey } = require('../utils/attendance');
 const { getLockedExamCodes } = require('../utils/exam');
 
 // sinh viên được quản lý qua API thêm/xóa sinh viên riêng, không sửa qua updateClass
@@ -92,10 +91,14 @@ const getAllClasses = async (req, res) => {
             })
             .sort({ createdAt: -1 })
             .skip((page - 1) * limit)
-            .limit(limit);
+            .limit(limit)
+            .lean();
+
+        // hasAttendance: lớp đã có phiên điểm danh (buổi học hoặc lớp thi) thì không sửa được thông tin
+        const attendedIds = new Set((await Attendances.distinct('classId', { classId: { $in: classes.map(c => c._id) } })).map(String));
 
         res.status(200).json({
-            classes,
+            classes: classes.map(c => ({ ...c, hasAttendance: attendedIds.has(String(c._id)) })),
             pagination: {
                 total,
                 page,
@@ -153,20 +156,15 @@ const updateClass = async (req, res) => {
             return res.status(404).json({ message: 'Không tìm thấy lớp học' });
         }
 
+        // lớp đã có phiên điểm danh (buổi học hoặc lớp thi) thì không được sửa thông tin lớp
+        if (await Attendances.exists({ classId })) {
+            return res.status(409).json({ message: 'Lớp học đã có dữ liệu điểm danh, không thể chỉnh sửa thông tin' });
+        }
+
         if (updates.teacherId) {
             const teacher = await User.findOne({ _id: updates.teacherId, role: 'teacher' });
             if (!teacher) {
                 return res.status(400).json({ message: 'Giảng viên không hợp lệ' });
-            }
-        }
-
-        // không được bỏ khỏi lịch học những buổi đã có phiên điểm danh
-        if (updates.date) {
-            const newKeys = new Set(updates.date.map(toDateKey));
-            const sessions = await Attendances.find({ classId, examCode: null }, 'date');
-            const removed = [...new Set(sessions.map(a => toDateKey(a.date)))].filter(k => !newKeys.has(k)).sort();
-            if (removed.length > 0) {
-                return res.status(409).json({ message: `Buổi học ngày ${removed.join(', ')} đã có dữ liệu điểm danh, không thể bỏ khỏi lịch học` });
             }
         }
 

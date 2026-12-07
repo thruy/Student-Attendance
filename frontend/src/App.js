@@ -16,6 +16,8 @@ import AttendancePage from './pages/AttendancePage';
 import UserManagePage from './pages/UserManagePage';
 import ClassManagePage from './pages/ClassManagePage';
 import ProjectManagePage from './pages/ProjectManagePage';
+import ProjectDetailPage from './pages/ProjectDetailPage';
+import StudentProjectPage from './pages/StudentProjectPage';
 import AdminAttendancePage from './pages/AdminAttendancePage';
 import AttendanceVerifyPage from './pages/AttendanceVerifyPage';
 import ExamRoomPage from './pages/ExamRoomPage';
@@ -25,7 +27,6 @@ import InvigilationPage from './pages/InvigilationPage';
 import RoomManagePage from './pages/RoomManagePage';
 
 // các trang chưa phát triển
-const projectPage = <PlaceholderPage title="Trang đồ án" description="bạn đang ở trang đồ án." />;
 const scholarshipPage = <PlaceholderPage title="Trang học bổng" description="bạn đang ở trang học bổng." />;
 const supportPage = <PlaceholderPage title="Hỗ trợ sinh viên" description="bạn đang ở trang hỗ trợ." />;
 const contactPage = <PlaceholderPage title="Liên hệ" description="bạn đang ở trang liên hệ." />;
@@ -51,7 +52,7 @@ function App() {
             <Route index element={<Main />} />
             <Route path='study' element={<TimetablePage role="student" />} />
             <Route path='exam' element={<ExamSchedulePage />} />
-            <Route path='project' element={projectPage} />
+            <Route path='project' element={<StudentProjectPage />} />
             <Route path='scholarship' element={scholarshipPage} />
             <Route path='support' element={supportPage} />
             <Route path='contact' element={contactPage} />
@@ -67,7 +68,8 @@ function App() {
             <Route path="teaching/exam/:classId" element={<ExamRoomPage role="teacher" />} />
             <Route path='invigilation' element={<InvigilationPage role="teacher" />} />
             <Route path='invigilation/:classId/:examCode' element={<ExamAttendancePage role="teacher" />} />
-            <Route path='project' element={projectPage} />
+            <Route path='project' element={<ProjectManagePage key="teacher" role="teacher" />} />
+            <Route path='project/:projectId' element={<ProjectDetailPage role="teacher" />} />
             <Route path='support' element={supportPage} />
             <Route path='contact' element={contactPage} />
             <Route path='profile' element={<UserProfilePage />} />
@@ -96,7 +98,8 @@ function App() {
             <Route path="class/:classId" element={<AdminAttendancePage />} />
             <Route path="class/:classId/exam" element={<ExamRoomPage role="admin" />} />
             <Route path="class/:classId/exam/:examCode" element={<ExamAttendancePage role="admin" />} />
-            <Route path='project' element={<ProjectManagePage />} />
+            <Route path='project' element={<ProjectManagePage key="admin" role="admin" />} />
+            <Route path='project/:projectId' element={<ProjectDetailPage role="admin" />} />
             <Route path='scholarship' element={scholarshipManagePage} />
             <Route path='profile' element={<UserProfilePage />} />
             <Route path='setting' element={settingPage} />
@@ -112,6 +115,8 @@ function App() {
             <Route path="class/:classId" element={<AdminAttendancePage />} />
             <Route path="class/:classId/exam" element={<ExamRoomPage role="academic_affair" />} />
             <Route path='room' element={<RoomManagePage />} />
+            {/* chỉ quản lý lớp đồ án, không có trang đề tài / chấm điểm */}
+            <Route path='project' element={<ProjectManagePage key="academic_affair" role="academic_affair" />} />
             <Route path='profile' element={<UserProfilePage />} />
             <Route path='setting' element={settingPage} />
           </Route>

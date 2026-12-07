@@ -5,13 +5,15 @@ const classController = require('../controllers/class.controller');
 const examController = require('../controllers/exam.controller');
 const faceController = require('../controllers/face.controller');
 const roomController = require('../controllers/room.controller');
+const projectController = require('../controllers/project.controller');
 const { saveExamValidate } = require('../validation/examValidate');
 const { roomValidate } = require('../validation/roomValidate');
 const { verifyToken } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 const { editUserValidate, addUserValidate, importUserValidate, createClassValidate, updateClassValidate } = require('../validation/adminValidate');
 
-// giáo vụ: quản lý sinh viên, giảng viên, nhân viên, lớp học, lớp thi, phòng thi; không có quyền điểm danh
+// giáo vụ: quản lý sinh viên, giảng viên, nhân viên, lớp học, lớp thi, phòng thi, lớp đồ án;
+// không có quyền điểm danh, không xem đề tài / báo cáo / điểm đồ án
 router.use(verifyToken, authorize('academic_affair'));
 
 // quản lý sinh viên
@@ -65,5 +67,16 @@ router.get('/rooms/:id', roomController.getRoomDetail);
 router.post('/rooms', roomValidate, roomController.createRoom);
 router.put('/rooms/:id', roomValidate, roomController.updateRoom);
 router.delete('/rooms/:id', roomController.deleteRoom);
+
+// quản lý lớp đồ án: thông tin lớp + danh sách sinh viên; không có đề tài / báo cáo / chấm điểm
+router.get('/projects', projectController.getAllProjects);
+router.get('/projects/:projectId', projectController.getProjectDetail);
+router.post('/projects', projectController.createProject);
+router.put('/projects/:projectId', projectController.updateProjectInfo);
+router.delete('/projects/:projectId', projectController.deleteProject);
+router.get('/projects/students/all', userController.getUsersForModal('student'));
+router.get('/projects/teachers/all', userController.getUsersForModal('teacher'));
+router.post('/projects/:projectId/students', projectController.addStudentsToProject);
+router.delete('/projects/:projectId/students/:studentId', projectController.removeStudentFromProject);
 
 module.exports = router;

@@ -1,4 +1,5 @@
 import axios from "axios";
+import createProjectService from "./projectService";
 
 // các API quản lý dùng chung giữa admin và giáo vụ (cùng đường dẫn, khác tiền tố role)
 const createManageService = (API_URL) => {
@@ -207,6 +208,45 @@ const createManageService = (API_URL) => {
         return res.data;
     };
 
+    //project (lớp đồ án): thông tin lớp + danh sách sinh viên; đề tài / điểm / báo cáo chỉ admin có (projectService)
+    // giáo vụ: danh sách không có số đã nộp / đã chấm, chi tiết chỉ có thông tin sinh viên
+    const { getAllProjects, getProjectDetail } = createProjectService(API_URL);
+
+    const createProject = async (payload) => {
+        const res = await axios.post(`${API_URL}/projects`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const updateProjectInfo = async (projectId, payload) => {
+        const res = await axios.put(`${API_URL}/projects/${projectId}`, payload, { withCredentials: true });
+        return res.data;
+    };
+
+    const deleteProject = async (projectId) => {
+        const res = await axios.delete(`${API_URL}/projects/${projectId}`, { withCredentials: true });
+        return res.data;
+    };
+
+    const getStudentsForProjectModal = async (search = '') => {
+        const res = await axios.get(`${API_URL}/projects/students/all`, { params: { search }, withCredentials: true });
+        return res.data;
+    };
+
+    const getTeachersForProjectModal = async (search = '') => {
+        const res = await axios.get(`${API_URL}/projects/teachers/all`, { params: { search }, withCredentials: true });
+        return res.data;
+    };
+
+    const addStudentsToProject = async (projectId, studentIds) => {
+        const res = await axios.post(`${API_URL}/projects/${projectId}/students`, { studentIds }, { withCredentials: true });
+        return res.data;
+    };
+
+    const removeStudentFromProject = async (projectId, studentId) => {
+        const res = await axios.delete(`${API_URL}/projects/${projectId}/students/${studentId}`, { withCredentials: true });
+        return res.data;
+    };
+
     return {
         getAllStudent, getStudentDetail, updateStudent, resetStudentPassword, createStudent, importStudents, deleteStudent,
         getAllTeacher, getTeacherDetail, updateTeacher, resetTeacherPassword, createTeacher, importTeachers, deleteTeacher,
@@ -217,7 +257,10 @@ const createManageService = (API_URL) => {
         getStudentsForClassModal, addStudentsToClass, removeStudentFromClass,
         getClassExam, saveClassExam, deleteClassExam,
 
-        getRooms, getRoomDetail, createRoom, updateRoom, deleteRoom
+        getRooms, getRoomDetail, createRoom, updateRoom, deleteRoom,
+
+        getAllProjects, getProjectDetail, createProject, updateProjectInfo, deleteProject,
+        getStudentsForProjectModal, getTeachersForProjectModal, addStudentsToProject, removeStudentFromProject
     };
 };
 

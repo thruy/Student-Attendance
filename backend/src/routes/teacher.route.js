@@ -5,7 +5,7 @@ const attendanceController = require('../controllers/attendance.controller');
 const projectController = require('../controllers/project.controller');
 const examController = require('../controllers/exam.controller');
 const examAttendanceController = require('../controllers/examAttendance.controller');
-const { photoUpload } = require('../middleware/upload.middleware');
+const { photoUpload, reportUpload } = require('../middleware/upload.middleware');
 const { verifyToken } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 
@@ -32,10 +32,11 @@ route.post('/exams/:classId/rooms/:examCode/qr-session', examAttendanceControlle
 route.post('/exams/:classId/rooms/:examCode/qr-session/end', examAttendanceController.endRoomQrSession);
 route.post('/exams/:classId/rooms/:examCode/face-checkin', photoUpload, examAttendanceController.faceCheckIn);
 
-// lớp đồ án
+// lớp đồ án mình phụ trách: giao đề tài, chấm điểm, xem / nộp thay báo cáo
 route.get('/projects', projectController.getAllProjects);
 route.get('/projects/:projectId', projectController.getProjectDetail);
-route.put('/projects/:projectId/students/:studentId/report', projectController.uploadReport);
+route.get('/projects/:projectId/students/:studentId/report', projectController.getReport);
+route.put('/projects/:projectId/students/:studentId/report', reportUpload, projectController.uploadReport);
 route.put('/projects/:projectId/students/:studentId/grade', projectController.gradeStudent);
 route.put('/projects/:projectId/students/:studentId/title', projectController.updateTitleForStudent);
 

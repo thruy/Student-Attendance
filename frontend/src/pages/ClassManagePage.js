@@ -175,7 +175,10 @@ function ClassManagePage() {
                                 <td className='text-center'>
                                     <div className="action-icons">
                                         <Button variant='link' className="icon-btn info" onClick={() => navigate(`${basePath}/class/${cls._id}`)}><InfoCircle /></Button>
-                                        <Button variant='link' className="icon-btn edit" onClick={() => handleEditClass(cls)}><Pen /></Button>
+                                        {/* lớp đã có dữ liệu điểm danh thì không sửa được thông tin (backend cũng chặn) */}
+                                        <span title={cls.hasAttendance ? 'Lớp học đã có dữ liệu điểm danh, không thể chỉnh sửa' : undefined}>
+                                            <Button variant='link' className="icon-btn edit" disabled={cls.hasAttendance} onClick={() => handleEditClass(cls)}><Pen /></Button>
+                                        </span>
                                         <Button variant='link' className='icon-btn manage' onClick={() => handleAddStudentToClass(cls)}><PersonFillGear /></Button>
                                         <Button variant='link' className="icon-btn delete" onClick={() => handleDeleteClass(cls._id)}><Trash3 /></Button>
                                     </div>
