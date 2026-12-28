@@ -14,7 +14,7 @@ import {
 } from "../utils/exam";
 import './timetable.css';
 
-// khác biệt giữa trang lớp thi của giảng viên (chỉ xem), admin và giáo vụ (giáo vụ không có điểm danh)
+// khác biệt giữa trang lớp thi của giảng viên (chỉ xem), admin và giáo vụ (giáo vụ chỉ xem điểm danh)
 const CONFIG = {
     teacher: {
         service: teacherService,
@@ -35,7 +35,7 @@ const CONFIG = {
         readOnly: false,
         title: 'Chia lớp thi',
         backPath: (classId) => `/academic-affair/class/${classId}`,
-        attendancePath: null
+        attendancePath: (classId, examCode) => `/academic-affair/class/${classId}/exam/${encodeURIComponent(examCode)}`
     }
 };
 
@@ -315,13 +315,11 @@ function ExamRoomPage({ role }) {
                                                         onClick={() => setInfoIndex(index)}>
                                                         <InfoCircle />
                                                     </Button>
-                                                    {attendancePath && (
-                                                        <Button variant="link" className="icon-btn edit" title="Điểm danh"
-                                                            disabled={!savedRooms[row.examCode]}
-                                                            onClick={() => navigate(attendancePath(classId, row.examCode))}>
-                                                            <CalendarCheck />
-                                                        </Button>
-                                                    )}
+                                                    <Button variant="link" className="icon-btn edit" title="Điểm danh"
+                                                        disabled={!savedRooms[row.examCode]}
+                                                        onClick={() => navigate(attendancePath(classId, row.examCode))}>
+                                                        <CalendarCheck />
+                                                    </Button>
                                                     {!readOnly && (
                                                         <Button variant="link" className="icon-btn delete" title="Xóa lớp thi"
                                                             disabled={row.locked} onClick={() => removeRow(index)}>

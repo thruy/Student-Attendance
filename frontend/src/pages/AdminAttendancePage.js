@@ -9,7 +9,7 @@ import TablePagination, { DEFAULT_PAGE_SIZE } from "../components/TablePaginatio
 import { useClassAttendance } from "../hooks/useClassAttendance";
 import { useCallback, useState } from "react";
 
-// chi tiết lớp của admin (kèm điểm danh) và giáo vụ (chỉ thông tin lớp + chia lớp thi, không xem điểm danh)
+// chi tiết lớp kèm điểm danh của admin và giáo vụ (giáo vụ chỉ xem, không có nút điểm danh / xóa phiên)
 function AdminAttendancePage() {
     const { classId } = useParams();
     const navigate = useNavigate();
@@ -74,6 +74,7 @@ function AdminAttendancePage() {
                         </>
                     )}
                     <Button variant="dark" onClick={() => navigate(`${basePath}/class/${classId}/exam`)}>Chia lớp thi</Button>
+                    {!isAdmin && <div className="text-muted mt-2">Giáo vụ chỉ được xem kết quả điểm danh.</div>}
                     {isAdmin && <ManualAttendancePicker show={mode === 'manual'} loadStudents={loadAllStudents} attendances={attendances} onSave={handleSaveAttendance} />}
                     {isAdmin && mode === 'delete' && (
                         <div className="d-flex align-items-center gap-3 mt-3">
@@ -92,8 +93,7 @@ function AdminAttendancePage() {
                     )}
                 </Container>
 
-                {/* giáo vụ chỉ thấy danh sách sinh viên, không có cột điểm danh theo ngày */}
-                <AttendanceTable students={students} attendanceDates={isAdmin ? attendanceDates : []} attendanceMap={attendanceMap}
+                <AttendanceTable students={students} attendanceDates={attendanceDates} attendanceMap={attendanceMap}
                     startIndex={(page - 1) * limit} />
                 <TablePagination
                     page={page}

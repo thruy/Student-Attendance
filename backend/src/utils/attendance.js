@@ -89,7 +89,18 @@ const mergeManualRecords = (existingRecords, incomingRecords) => {
     });
 };
 
+// giáo vụ chỉ xem kết quả điểm danh: không được thấy mã QR (có link là điểm danh hộ được)
+const canSeeQrToken = (user) => user?.role !== 'academic_affair';
+
+// bỏ qrToken khỏi phiên điểm danh trước khi gửi cho người không được thấy mã QR
+const withoutQrToken = (attendance) => {
+    if (!attendance) return attendance;
+    const { qrToken, ...rest } = attendance.toObject();
+    return rest;
+};
+
 module.exports = {
     getQrConfig, dateKeyInVN, todayInVN, toDateKey, parseLocation, hasLocation, distanceInMeters,
-    activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords
+    activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords,
+    canSeeQrToken, withoutQrToken
 };

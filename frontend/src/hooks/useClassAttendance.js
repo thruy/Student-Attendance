@@ -21,7 +21,6 @@ const buildAttendanceMap = (attendances) => {
 };
 
 // tải thông tin lớp + các phiên điểm danh, fetchData phải ổn định (bọc bằng useCallback)
-// API của giáo vụ không trả attendances thì coi như chưa có phiên điểm danh
 // fetchData có truyền page/limit thì students chỉ là sinh viên của trang đó, pagination để render phân trang
 export function useClassAttendance(fetchData) {
     const [data, setData] = useState({ classInfo: null, pagination: null, attendances: [], qrSession: null });

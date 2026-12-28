@@ -2,7 +2,9 @@ const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/user.controller');
 const classController = require('../controllers/class.controller');
+const attendanceController = require('../controllers/attendance.controller');
 const examController = require('../controllers/exam.controller');
+const examAttendanceController = require('../controllers/examAttendance.controller');
 const faceController = require('../controllers/face.controller');
 const roomController = require('../controllers/room.controller');
 const projectController = require('../controllers/project.controller');
@@ -13,7 +15,7 @@ const { authorize } = require('../middleware/role.middleware');
 const { editUserValidate, addUserValidate, importUserValidate, createClassValidate, updateClassValidate } = require('../validation/adminValidate');
 
 // giáo vụ: quản lý sinh viên, giảng viên, nhân viên, lớp học, lớp thi, phòng thi, lớp đồ án;
-// không có quyền điểm danh, không xem đề tài / báo cáo / điểm đồ án
+// chỉ xem kết quả điểm danh (hậu kiểm, không có route ghi), không xem đề tài / báo cáo / điểm đồ án
 router.use(verifyToken, authorize('academic_affair'));
 
 // quản lý sinh viên
@@ -45,9 +47,9 @@ router.post('/staffs', addUserValidate, userController.createUser('staff'));
 router.post('/staffs/import', importUserValidate, userController.importUsers('staff'));
 router.delete('/staffs/:id', userController.deleteStaff);
 
-// quản lý lớp học, không kèm dữ liệu điểm danh
+// quản lý lớp học; chi tiết lớp kèm điểm danh các buổi học (chỉ xem)
 router.get('/classes', classController.getAllClasses);
-router.get('/classes/:classId', classController.getClassDetail);
+router.get('/classes/:classId', attendanceController.getClassAttendance);
 router.post('/classes', createClassValidate, classController.createClass);
 router.put('/classes/:classId', updateClassValidate, classController.updateClass);
 router.delete('/classes/:classId', classController.deleteClass);
@@ -58,6 +60,8 @@ router.delete('/classes/:classId/students/:studentId', classController.removeStu
 
 // quản lý lớp thi, chia lớp thi
 router.get('/classes/:classId/exam', examController.getClassExam);
+// điểm danh lớp thi: chỉ xem
+router.get('/classes/:classId/exam/rooms/:examCode/attendance', examAttendanceController.getRoomAttendance);
 router.put('/classes/:classId/exam', saveExamValidate, examController.saveClassExam);
 router.delete('/classes/:classId/exam', examController.deleteClassExam);
 

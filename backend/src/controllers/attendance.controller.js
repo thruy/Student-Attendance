@@ -5,15 +5,17 @@ const ExamClasses = require('../models/ExamClasses');
 const { loadClassDetail, findAccessibleClass } = require('../utils/class');
 const {
     todayInVN, toDateKey, parseLocation, hasLocation, distanceInMeters,
-    activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords
+    activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords,
+    canSeeQrToken, withoutQrToken
 } = require('../utils/attendance');
 const { roomCodeOf } = require('../utils/exam');
 
 // các handler trong file này chỉ làm việc với buổi học, phiên điểm danh lớp thi có examCode riêng
 const CLASS_SESSION = { examCode: null };
 
-// thông tin lớp + toàn bộ phiên điểm danh + phiên QR đang chạy (admin, giảng viên)
+// thông tin lớp + toàn bộ phiên điểm danh + phiên QR đang chạy (admin, giảng viên, giáo vụ chỉ xem)
 // ?page&limit: chỉ trả sinh viên của một trang (class.students) kèm pagination; attendances vẫn đủ cả lớp
+// giáo vụ không nhận mã QR: attendances bỏ qrToken, qrSession = null
 const getClassAttendance = async (req, res) => {
     try {
         const { classId } = req.params;
@@ -24,10 +26,11 @@ const getClassAttendance = async (req, res) => {
             loadClassDetail(cls, req.query),
             Attendances.find({ classId, ...CLASS_SESSION })
         ]);
-        const activeQr = attendances.find(a => isQrActive(a));
+        const showQr = canSeeQrToken(req.user);
+        const activeQr = showQr && attendances.find(a => isQrActive(a));
         res.status(200).json({
             ...detail,
-            attendances,
+            attendances: showQr ? attendances : attendances.map(withoutQrToken),
             qrSession: activeQr ? formatQrSession(activeQr, cls.students.length) : null
         });
     } catch (err) {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import teacherService from "../services/teacherService";
 import adminService from "../services/adminService";
 import staffService from "../services/staffService";
+import academicAffairService from "../services/academicAffairService";
 import InfoRow from "../components/InfoRow";
 import AttendanceTable from "../components/AttendanceTable";
 import AttendanceModal from "../components/AttendanceModal";
@@ -16,12 +17,14 @@ import './timetable.css';
 
 const QR_POLLING_INTERVAL = 4000;
 
-// khác biệt giữa trang điểm danh lớp thi của giảng viên (cán bộ coi thi / giảng viên của lớp), nhân viên (cán bộ coi thi) và admin
+// khác biệt giữa trang điểm danh lớp thi của giảng viên (cán bộ coi thi / giảng viên của lớp), nhân viên (cán bộ coi thi),
+// admin và giáo vụ (chỉ xem để hậu kiểm: permissions đều false, không có phiên QR)
 // canDelete: chỉ admin được xóa phiên điểm danh, giống phiên điểm danh buổi học
 const CONFIG = {
     teacher: { service: teacherService, canDelete: false },
     staff: { service: staffService, canDelete: false },
-    admin: { service: adminService, canDelete: true }
+    admin: { service: adminService, canDelete: true },
+    academic_affair: { service: academicAffairService, canDelete: false }
 };
 
 // lý do không được điểm danh, hiển thị dưới các nút
@@ -35,7 +38,7 @@ const permissionNote = (permissions, examDate, role) => {
         : 'Đã qua ngày thi, không thể điểm danh.';
 };
 
-// role: 'teacher' | 'staff' | 'admin'
+// role: 'teacher' | 'staff' | 'admin' | 'academic_affair'
 function ExamAttendancePage({ role }) {
     const { service, canDelete } = CONFIG[role];
     const { classId, examCode } = useParams();

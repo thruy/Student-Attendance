@@ -101,7 +101,7 @@ const findExamConflicts = async ({ classId, rows, lockedCodes, roomMap }) => {
 };
 
 // tìm lớp thi và kiểm tra quyền: admin, cán bộ coi thi (giảng viên / nhân viên) của lớp thi được điểm danh;
-// giảng viên của lớp chỉ được xem, giáo vụ không có quyền điểm danh nên không được truy cập permissions:
+// giảng viên của lớp và giáo vụ (hậu kiểm) chỉ được xem. permissions:
 // QR và khuôn mặt chỉ trong ngày thi; thủ công thì cán bộ coi thi chỉ trong ngày thi, admin bất kỳ lúc nào
 const findAccessibleExamRoom = async (classId, examCode, user) => {
     if (!mongoose.isValidObjectId(classId)) return { status: 404, message: 'Không tìm thấy lớp học' };
@@ -115,9 +115,10 @@ const findAccessibleExamRoom = async (classId, examCode, user) => {
     if (!room) return { status: 404, message: 'Không tìm thấy lớp thi' };
 
     const isAdmin = user.role === 'admin';
+    const isAcademicAffair = user.role === 'academic_affair';
     const isInvigilator = isInvigilatorRole(user) && room.invigilators.some(id => String(id) === String(user.userId));
     const isClassTeacher = user.role === 'teacher' && String(cls.teacherId) === String(user.userId);
-    if (!isAdmin && !isInvigilator && !isClassTeacher) {
+    if (!isAdmin && !isAcademicAffair && !isInvigilator && !isClassTeacher) {
         return { status: 403, message: 'Bạn không có quyền truy cập lớp thi này' };
     }
 

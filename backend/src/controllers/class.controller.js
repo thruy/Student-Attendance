@@ -2,7 +2,7 @@ const User = require('../models/Users');
 const Classes = require('../models/Classes');
 const Attendances = require('../models/Attendances');
 const ExamClasses = require('../models/ExamClasses');
-const { formatClassDetail, loadClassDetail, findAccessibleClass } = require('../utils/class');
+const { formatClassDetail, findAccessibleClass } = require('../utils/class');
 const { getLockedExamCodes } = require('../utils/exam');
 const { isAllowedSemester, SEMESTER_ERROR } = require('../utils/semester');
 
@@ -49,17 +49,6 @@ const getClassInfo = async (req, res) => {
         res.status(200).json({ classInfo: formatClassDetail(cls) });
     } catch (error) {
         res.status(500).json({ message: 'Lỗi khi lấy danh sách sinh viên', error: error.message });
-    }
-};
-
-// chi tiết lớp cho giáo vụ: cùng key `class` (và ?page&limit -> pagination) với API của admin nhưng không kèm dữ liệu điểm danh
-const getClassDetail = async (req, res) => {
-    try {
-        const { cls, status, message } = await findAccessibleClass(req.params.classId, req.user);
-        if (!cls) { return res.status(status).json({ message }); }
-        res.status(200).json(await loadClassDetail(cls, req.query));
-    } catch (err) {
-        res.status(500).json({ message: 'Lỗi khi lấy thông tin lớp học', error: err.message });
     }
 };
 
@@ -308,7 +297,7 @@ const removeStudentFromClass = async (req, res) => {
 };
 
 module.exports = {
-    getMyTimetable, getClassInfo, getClassDetail,
+    getMyTimetable, getClassInfo,
     getAllClasses, createClass, updateClass, deleteClass,
     addStudentsToClass, removeStudentFromClass
 };

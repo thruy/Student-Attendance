@@ -128,10 +128,16 @@ const createManageService = (API_URL) => {
         return res.data;
     };
 
-    // admin: { class, pagination, attendances, qrSession }; giáo vụ: { class, pagination } (không có dữ liệu điểm danh)
+    // { class, pagination, attendances, qrSession }; giáo vụ chỉ xem: attendances không có qrToken, qrSession = null
     // { page, limit }: chỉ lấy sinh viên của một trang, bỏ trống thì lấy cả lớp (pagination = null)
     const getClassDetail = async (classId, { page, limit } = {}) => {
         const res = await axios.get(`${API_URL}/classes/${classId}`, { params: { page, limit }, withCredentials: true });
+        return res.data;
+    };
+
+    // điểm danh một lớp thi; giáo vụ chỉ xem (permissions đều false, không có mã QR)
+    const getExamRoomAttendance = async (classId, examCode) => {
+        const res = await axios.get(`${API_URL}/classes/${classId}/exam/rooms/${encodeURIComponent(examCode)}/attendance`, { withCredentials: true });
         return res.data;
     };
 
@@ -255,7 +261,7 @@ const createManageService = (API_URL) => {
 
         getAllClasses, getClassDetail, createClass, updateClass, deleteClass,
         getStudentsForClassModal, addStudentsToClass, removeStudentFromClass,
-        getClassExam, saveClassExam, deleteClassExam,
+        getClassExam, saveClassExam, deleteClassExam, getExamRoomAttendance,
 
         getRooms, getRoomDetail, createRoom, updateRoom, deleteRoom,
 

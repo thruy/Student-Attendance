@@ -48,11 +48,6 @@ const deleteAcademicAffair = async (id) => {
 //exam attendance
 const examRoomUrl = (classId, examCode) => `${API_URL}/classes/${classId}/exam/rooms/${encodeURIComponent(examCode)}`;
 
-const getExamRoomAttendance = async (classId, examCode) => {
-    const res = await axios.get(`${examRoomUrl(classId, examCode)}/attendance`, { withCredentials: true });
-    return res.data;
-};
-
 const saveExamRoomAttendance = async (classId, examCode, records) => {
     const res = await axios.post(`${examRoomUrl(classId, examCode)}/attendance`, { records }, { withCredentials: true });
     return res.data;
@@ -88,7 +83,7 @@ const adminService = {
     resetAcademicAffairPassword, deleteAcademicAffair,
 
     saveAttendance, deleteAttendance,
-    getExamRoomAttendance, saveExamRoomAttendance, deleteExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn,
+    saveExamRoomAttendance, deleteExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn,
 
     // đề tài, chấm điểm, báo cáo đồ án (giáo vụ không có)
     ...createProjectService(API_URL)

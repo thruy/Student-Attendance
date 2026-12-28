@@ -105,7 +105,7 @@ function App() {
             <Route path='setting' element={settingPage} />
           </Route>
 
-          {/* giáo vụ: dùng chung các trang quản lý của admin, không có điểm danh */}
+          {/* giáo vụ: dùng chung các trang quản lý của admin, điểm danh chỉ xem (hậu kiểm) */}
           <Route path='/academic-affair' element={<RoleRoute allowedRoles={['academic_affair']}><MainLayout /></RoleRoute>} >
             <Route index element={<Main />} />
             <Route path='student' element={<UserManagePage key="student" role="student" />} />
@@ -114,6 +114,7 @@ function App() {
             <Route path='class' element={<ClassManagePage />} />
             <Route path="class/:classId" element={<AdminAttendancePage />} />
             <Route path="class/:classId/exam" element={<ExamRoomPage role="academic_affair" />} />
+            <Route path="class/:classId/exam/:examCode" element={<ExamAttendancePage role="academic_affair" />} />
             <Route path='room' element={<RoomManagePage />} />
             {/* chỉ quản lý lớp đồ án, không có trang đề tài / chấm điểm */}
             <Route path='project' element={<ProjectManagePage key="academic_affair" role="academic_affair" />} />

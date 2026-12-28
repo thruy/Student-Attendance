@@ -3,7 +3,8 @@ const User = require('../models/Users');
 const Attendances = require('../models/Attendances');
 const { findAccessibleExamRoom, examDateKey, roomCodeOf } = require('../utils/exam');
 const {
-    parseLocation, activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords
+    parseLocation, activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords,
+    canSeeQrToken, withoutQrToken
 } = require('../utils/attendance');
 const { requestEmbedding, findBestMatch, faceMatches, isComparable } = require('../utils/face');
 const { sendFaceError } = require('./face.controller');
@@ -36,7 +37,8 @@ const findOrCreateRoomAttendance = async ({ classId, examCode, room, teacherId, 
     }
 };
 
-// thông tin lớp thi + danh sách sinh viên + phiên điểm danh + quyền của người dùng (admin, giảng viên, nhân viên)
+// thông tin lớp thi + danh sách sinh viên + phiên điểm danh + quyền của người dùng (admin, giảng viên, nhân viên, giáo vụ chỉ xem)
+// giáo vụ không nhận mã QR: attendance bỏ qrToken, qrSession = null
 const getRoomAttendance = async (req, res) => {
     try {
         const { classId, examCode } = req.params;
@@ -50,6 +52,7 @@ const getRoomAttendance = async (req, res) => {
             User.countDocuments({ _id: { $in: room.students }, 'faceData.embedding.0': { $exists: true } })
         ]);
 
+        const showQr = canSeeQrToken(req.user);
         res.status(200).json({
             class: {
                 classId: cls._id,
@@ -67,8 +70,8 @@ const getRoomAttendance = async (req, res) => {
                 invigilators: invigilators.map(formatUser)
             },
             students: students.map(formatUser),
-            attendance,
-            qrSession: attendance && isQrActive(attendance) ? formatQrSession(attendance, room.students.length) : null,
+            attendance: showQr ? attendance : withoutQrToken(attendance),
+            qrSession: showQr && attendance && isQrActive(attendance) ? formatQrSession(attendance, room.students.length) : null,
             faceRegisteredCount,
             permissions
         });
