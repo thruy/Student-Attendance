@@ -58,6 +58,17 @@ const deleteExamRoomAttendance = async (classId, examCode) => {
     return res.data;
 };
 
+const finalizeExamAttendance = async (classId, examCode) => {
+    const res = await axios.post(`${examRoomUrl(classId, examCode)}/attendance/finalize`, {}, { withCredentials: true });
+    return res.data;
+};
+
+// mở chốt điểm danh lớp thi, bắt buộc lý do (chỉ admin)
+const unfinalizeExamAttendance = async (classId, examCode, reason) => {
+    const res = await axios.post(`${examRoomUrl(classId, examCode)}/attendance/unfinalize`, { reason }, { withCredentials: true });
+    return res.data;
+};
+
 const startExamQrSession = async (classId, examCode, { duration, lat, lng, accuracy }) => {
     const res = await axios.post(`${examRoomUrl(classId, examCode)}/qr-session`, { duration, lat, lng, accuracy }, { withCredentials: true });
     return res.data;
@@ -84,6 +95,7 @@ const adminService = {
 
     saveAttendance, deleteAttendance,
     saveExamRoomAttendance, deleteExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn,
+    finalizeExamAttendance, unfinalizeExamAttendance,
 
     // đề tài, chấm điểm, báo cáo đồ án (giáo vụ không có)
     ...createProjectService(API_URL)

@@ -2,7 +2,7 @@ const User = require('../models/Users');
 const Room = require('../models/Room');
 const ExamClasses = require('../models/ExamClasses');
 const { formatClassDetail, findAccessibleClass } = require('../utils/class');
-const { getLockedExamCodes, findExamConflicts, roomCodeOf } = require('../utils/exam');
+const { getLockedExamCodes, getAttendanceStatuses, findExamConflicts, roomCodeOf } = require('../utils/exam');
 const { INVIGILATOR_ROLES } = require('../utils/role');
 
 const lockedMessage = (examCode, action) => `Lớp thi ${examCode} đã điểm danh hoặc đã thi, không thể ${action}`;
@@ -14,19 +14,31 @@ const isSameVersion = (saved, updatedAt) => (saved
     ? !!updatedAt && saved.updatedAt.getTime() === new Date(updatedAt).getTime()
     : !updatedAt);
 
-// kết quả chia lớp thi gửi về frontend, phòng/sinh viên/cán bộ coi thi chỉ gửi id; locked: lớp thi đã khóa
-const formatExam = (exam, lockedCodes) => exam && ({
+// kết quả chia lớp thi gửi về frontend, phòng/sinh viên/cán bộ coi thi chỉ gửi id; locked: lớp thi đã khóa;
+// attendanceStatus: trạng thái điểm danh của lớp thi (utils/exam.js#attendanceStatusOf)
+const formatExam = (exam, lockedCodes, statuses) => exam && ({
     updatedAt: exam.updatedAt,
-    rooms: exam.rooms.map(r => ({
+    rooms: exam.rooms.map((r, i) => ({
         examCode: r.examCode,
         roomId: String(r.roomId),
         startTime: r.startTime,
         endTime: r.endTime,
         invigilators: r.invigilators.map(String),
         students: r.students.map(String),
-        locked: lockedCodes.has(r.examCode)
+        locked: lockedCodes.has(r.examCode),
+        attendanceStatus: statuses[i]
     }))
 });
+
+// formatExam kèm trạng thái khóa và trạng thái điểm danh lấy từ DB
+const loadExamResponse = async (classId, exam) => {
+    if (!exam) return null;
+    const [lockedCodes, statuses] = await Promise.all([
+        getLockedExamCodes(classId, exam.rooms),
+        getAttendanceStatuses(exam.rooms.map(room => ({ classId, room })))
+    ]);
+    return formatExam(exam, lockedCodes, statuses);
+};
 
 const sortedIds = (ids) => [...new Set(ids.map(String))].sort();
 const sameIds = (a, b) => {
@@ -54,15 +66,15 @@ const getClassExam = async (req, res) => {
             ExamClasses.findOne({ classId }),
             User.find({ role: { $in: INVIGILATOR_ROLES } }).select('_id name code email role').sort({ role: -1, code: 1 }) // giảng viên trước, nhân viên sau
         ]);
-        const [lockedCodes, roomOptions] = await Promise.all([
-            getLockedExamCodes(classId, exam?.rooms),
+        const [examResponse, roomOptions] = await Promise.all([
+            loadExamResponse(classId, exam),
             Room.find({ $or: [{ active: true }, { _id: { $in: exam ? exam.rooms.map(r => r.roomId) : [] } }] })
                 .select('_id code name capacity building active')
                 .sort({ code: 1 })
         ]);
         res.status(200).json({
             class: formatClassDetail(cls),
-            exam: formatExam(exam, lockedCodes),
+            exam: examResponse,
             invigilatorOptions,
             roomOptions
         });
@@ -177,7 +189,7 @@ const saveClassExam = async (req, res) => {
 
         res.status(200).json({
             message: 'Lưu danh sách lớp thi thành công',
-            exam: formatExam(exam, await getLockedExamCodes(classId, exam.rooms))
+            exam: await loadExamResponse(classId, exam)
         });
     } catch (err) {
         if (err.code === 11000) {
@@ -260,21 +272,25 @@ const getMyInvigilations = async (req, res) => {
             .populate('classId', 'name subjectCode classCode semester')
             .populate('rooms.roomId', 'code name');
 
-        const result = exams
-            .flatMap(exam => exam.rooms
-                .filter(r => r.invigilators.some(id => String(id) === String(userId)))
-                .map(room => ({
-                    classId: exam.classId?._id,
-                    name: exam.classId?.name,
-                    subjectCode: exam.classId?.subjectCode,
-                    classCode: exam.classId?.classCode,
-                    semester: exam.classId?.semester,
-                    examCode: room.examCode,
-                    room: roomCodeOf(room),
-                    startTime: room.startTime,
-                    endTime: room.endTime,
-                    numberOfStudents: room.students.length
-                })))
+        const items = exams.flatMap(exam => exam.rooms
+            .filter(r => r.invigilators.some(id => String(id) === String(userId)))
+            .map(room => ({ exam, classId: exam.classId?._id, room })));
+        const statuses = await getAttendanceStatuses(items);
+
+        const result = items
+            .map(({ exam, classId, room }, i) => ({
+                classId,
+                name: exam.classId?.name,
+                subjectCode: exam.classId?.subjectCode,
+                classCode: exam.classId?.classCode,
+                semester: exam.classId?.semester,
+                examCode: room.examCode,
+                room: roomCodeOf(room),
+                startTime: room.startTime,
+                endTime: room.endTime,
+                numberOfStudents: room.students.length,
+                attendanceStatus: statuses[i]
+            }))
             .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
 
         res.status(200).json({ exams: result });

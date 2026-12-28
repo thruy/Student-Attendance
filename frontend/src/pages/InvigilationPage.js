@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import teacherService from '../services/teacherService';
 import staffService from '../services/staffService';
+import AttendanceStatusBadge from '../components/AttendanceStatusBadge';
 import { formatDateTime, formatTime } from '../utils/exam';
 import { ROLE_HOME } from '../utils/role';
 import './timetable.css';
@@ -67,6 +68,7 @@ function InvigilationPage({ role }) {
                         <th>PHÒNG THI</th>
                         <th>THỜI GIAN</th>
                         <th>SĨ SỐ</th>
+                        <th>ĐIỂM DANH</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -81,6 +83,7 @@ function InvigilationPage({ role }) {
                             <td>{item.room}</td>
                             <td>{formatDateTime(item.startTime)} - {formatTime(item.endTime)}</td>
                             <td className="text-center">{item.numberOfStudents}</td>
+                            <td className="text-center"><AttendanceStatusBadge status={item.attendanceStatus} /></td>
                             <td className="text-center">
                                 <Button
                                     variant="dark"

@@ -8,6 +8,7 @@ import adminService from "../services/adminService";
 import academicAffairService from "../services/academicAffairService";
 import ClassDetailCard from "../components/ClassDetailCard";
 import ExamRoomStudentModal from "../components/ExamRoomStudentModal";
+import AttendanceStatusBadge from "../components/AttendanceStatusBadge";
 import {
     compareVietnameseName, defaultExamCode, nextExamCode, fillRooms, validateExamDraft,
     toDateTimeLocal, fromDateTimeLocal, formatExamErrors
@@ -165,7 +166,7 @@ function ExamRoomPage({ role }) {
             rooms: rows.map(r => {
                 const saved = savedRooms[r.examCode];
                 if (r.locked && saved) {
-                    const { locked, ...original } = saved;
+                    const { locked, attendanceStatus, ...original } = saved;
                     return original;
                 }
                 return {
@@ -258,6 +259,7 @@ function ExamRoomPage({ role }) {
                                     <th style={{ minWidth: '190px' }}>Bắt đầu</th>
                                     <th style={{ minWidth: '190px' }}>Kết thúc</th>
                                     <th style={{ minWidth: '260px' }}>Cán bộ coi thi</th>
+                                    <th style={{ minWidth: '130px' }}>Điểm danh</th>
                                     <th style={{ minWidth: '140px' }}>Thao tác</th>
                                 </tr>
                             </thead>
@@ -307,6 +309,12 @@ function ExamRoomPage({ role }) {
                                                     onChange={(selected) => updateRow(index, 'invigilators', selected.map(o => o.value))}
                                                     isDisabled={disabled}
                                                 />
+                                            </td>
+                                            {/* trạng thái điểm danh chỉ có ở lớp thi đã lưu */}
+                                            <td className="text-center">
+                                                {savedRooms[row.examCode]
+                                                    ? <AttendanceStatusBadge status={savedRooms[row.examCode].attendanceStatus} />
+                                                    : '-'}
                                             </td>
                                             <td>
                                                 <div className="action-icons">

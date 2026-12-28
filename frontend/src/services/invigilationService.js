@@ -37,7 +37,16 @@ const createInvigilationService = (API_URL) => {
         return response.data;
     };
 
-    return { getMyInvigilations, getExamRoomAttendance, saveExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn };
+    // chốt điểm danh: sinh viên chưa điểm danh thành vắng, không sửa được nữa (chỉ admin mở chốt được)
+    const finalizeExamAttendance = async (classId, examCode) => {
+        const response = await axios.post(`${examRoomUrl(classId, examCode)}/attendance/finalize`, {}, { withCredentials: true });
+        return response.data;
+    };
+
+    return {
+        getMyInvigilations, getExamRoomAttendance, saveExamRoomAttendance, startExamQrSession, endExamQrSession, faceCheckIn,
+        finalizeExamAttendance
+    };
 };
 
 export default createInvigilationService;

@@ -11,6 +11,9 @@ import AttendanceModal from "../components/AttendanceModal";
 import QrSessionStartModal from "../components/QrSessionStartModal";
 import QrSessionPanel from "../components/QrSessionPanel";
 import FaceCheckInPanel from "../components/FaceCheckInPanel";
+import AttendanceStatusBadge from "../components/AttendanceStatusBadge";
+import ExamFinalizeModal from "../components/ExamFinalizeModal";
+import ExamFinalizeHistory from "../components/ExamFinalizeHistory";
 import { compareVietnameseName, formatDateTime, formatTime } from "../utils/exam";
 import { todayInVN } from "../utils/date";
 import './timetable.css';
@@ -28,14 +31,39 @@ const CONFIG = {
 };
 
 // lý do không được điểm danh, hiển thị dưới các nút
-const permissionNote = (permissions, examDate, role) => {
+const permissionNote = (permissions, examDate, role, finalized) => {
     if (!permissions.edit) return 'Bạn chỉ được xem kết quả điểm danh. Chỉ cán bộ coi thi của lớp thi và admin mới được điểm danh.';
+    if (finalized) {
+        return role === 'admin'
+            ? 'Điểm danh đã được chốt, không thể sửa. Admin có thể mở chốt (kèm lý do) để sửa.'
+            : 'Điểm danh đã được chốt, không thể sửa.';
+    }
     if (permissions.qr) return '';
     const today = todayInVN();
     if (today < examDate) return `Chưa đến ngày thi (${examDate}), chưa thể điểm danh.`;
     return role === 'admin'
         ? 'Đã qua ngày thi, không thể điểm danh bằng QR hoặc khuôn mặt. Admin vẫn có thể điểm danh thủ công.'
         : 'Đã qua ngày thi, không thể điểm danh.';
+};
+
+// trạng thái chốt điểm danh -> 'none' | 'open' | 'reopened' | 'finalized' (giống cột trạng thái ở danh sách lớp thi)
+const finalizationStatus = (finalization, attendance) => {
+    if (finalization.finalized) return 'finalized';
+    if (!attendance) return 'none';
+    return finalization.reopenedAt ? 'reopened' : 'open';
+};
+
+// mô tả chi tiết trạng thái chốt bên cạnh nhãn
+const finalizationDetail = (finalization, examDate) => {
+    const { finalized, finalizedAt, finalizedBy, reopenedAt } = finalization;
+    if (finalized && finalizedAt) {
+        return finalizedBy
+            ? `lúc ${formatDateTime(finalizedAt)} bởi ${finalizedBy.name}`
+            : `tự động khi hết ngày thi (${formatDateTime(finalizedAt)})`;
+    }
+    if (finalized) return '';
+    if (reopenedAt) return `lúc ${formatDateTime(reopenedAt)}, sửa xong cần chốt lại`;
+    return `hệ thống tự chốt khi hết ngày thi ${examDate}`;
 };
 
 // role: 'teacher' | 'staff' | 'admin' | 'academic_affair'
@@ -51,6 +79,8 @@ function ExamAttendancePage({ role }) {
     const [showQrModal, setShowQrModal] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [showFace, setShowFace] = useState(false);
+    // 'finalize' | 'unfinalize' | null
+    const [finalizeMode, setFinalizeMode] = useState(null);
 
     const loadData = useCallback(async () => {
         const res = await service.getExamRoomAttendance(classId, examCode);
@@ -87,6 +117,7 @@ function ExamAttendancePage({ role }) {
         [records, students]
     );
     const presentCount = records?.filter(r => r.status === 'yes').length || 0;
+    const absentCount = records?.filter(r => r.status === 'no').length || 0;
 
     const handleSaveManual = async (records) => {
         try {
@@ -132,6 +163,17 @@ function ExamAttendancePage({ role }) {
         }
     };
 
+    const handleFinalizeConfirm = async (reason) => {
+        if (finalizeMode === 'finalize') {
+            await service.finalizeExamAttendance(classId, examCode);
+        } else {
+            await service.unfinalizeExamAttendance(classId, examCode, reason);
+        }
+        setFinalizeMode(null);
+        setShowFace(false);
+        await loadData().catch(err => console.error('Lỗi khi tải dữ liệu điểm danh:', err));
+    };
+
     const handleQrExpire = useCallback(() => {
         loadData().catch(err => console.error('Lỗi khi tải dữ liệu điểm danh:', err));
     }, [loadData]);
@@ -160,8 +202,10 @@ function ExamAttendancePage({ role }) {
         );
     }
 
-    const { class: classInfo, room, permissions } = data;
-    const note = permissionNote(permissions, examDate, role);
+    const { class: classInfo, room, permissions, finalization } = data;
+    const note = permissionNote(permissions, examDate, role, finalization.finalized);
+    // phiên đã chốt hoặc từng được chốt thì backend không cho xóa (giữ dữ liệu hậu kiểm)
+    const deletable = !!data.attendance && !finalization.finalized && finalization.history.length === 0;
 
     return (
         <>
@@ -177,6 +221,12 @@ function ExamAttendancePage({ role }) {
                         <InfoRow label="Cán bộ coi thi" value={room.invigilators.map(t => t.name).join(', ')} />
                         <InfoRow label="Có mặt" value={`${presentCount}/${students.length} sinh viên`} />
                         <InfoRow label="Đã đăng ký khuôn mặt" value={`${data.faceRegisteredCount}/${students.length} sinh viên`} />
+                        <InfoRow label="Trạng thái" value={
+                            <>
+                                <AttendanceStatusBadge status={finalizationStatus(finalization, data.attendance)} />
+                                <span className="ms-2 text-muted">{finalizationDetail(finalization, examDate)}</span>
+                            </>
+                        } />
                     </Container>
 
                     <Container className="mt-4">
@@ -184,7 +234,13 @@ function ExamAttendancePage({ role }) {
                         <Button variant="dark" className="ms-2" onClick={() => setShowManual(true)} disabled={!permissions.manual || qrActive || showFace}>Điểm danh thủ công</Button>
                         <Button variant="dark" className="ms-2" onClick={() => setShowQrModal(true)} disabled={!permissions.qr || qrActive || showFace}>Điểm danh tự động</Button>
                         <Button variant="dark" className="ms-2" onClick={() => setShowFace(true)} disabled={!permissions.face || qrActive || showFace}>Điểm danh khuôn mặt</Button>
-                        {canDelete && data.attendance && (
+                        {permissions.finalize && (
+                            <Button variant="success" className="ms-2" onClick={() => setFinalizeMode('finalize')} disabled={showFace}>Chốt điểm danh</Button>
+                        )}
+                        {permissions.unfinalize && (
+                            <Button variant="outline-warning" className="ms-2" onClick={() => setFinalizeMode('unfinalize')}>Mở chốt</Button>
+                        )}
+                        {canDelete && deletable && (
                             <Button variant="outline-danger" className="ms-2" onClick={handleDeleteAttendance} disabled={deleting}>
                                 {deleting ? 'Đang xóa...' : 'Xóa phiên điểm danh'}
                             </Button>
@@ -207,6 +263,8 @@ function ExamAttendancePage({ role }) {
                     <div className="mt-4">
                         <AttendanceTable students={students} attendanceDates={[examDate]} attendanceMap={attendanceMap} />
                     </div>
+
+                    <ExamFinalizeHistory history={finalization.history} />
                 </Card.Body>
             </Card>
 
@@ -219,6 +277,12 @@ function ExamAttendancePage({ role }) {
                 onSave={handleSaveManual}
             />
             <QrSessionStartModal show={showQrModal} onClose={() => setShowQrModal(false)} onStart={handleStartQrSession} />
+            <ExamFinalizeModal
+                mode={finalizeMode}
+                summary={{ present: presentCount, absent: absentCount, pending: students.length - presentCount - absentCount }}
+                onClose={() => setFinalizeMode(null)}
+                onConfirm={handleFinalizeConfirm}
+            />
         </>
     );
 }

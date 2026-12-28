@@ -75,6 +75,9 @@ router.get('/classes/:classId/exam/rooms/:examCode/attendance', examAttendanceCo
 router.post('/classes/:classId/exam/rooms/:examCode/attendance', examAttendanceController.saveRoomAttendance);
 router.post('/classes/:classId/exam/rooms/:examCode/face-checkin', photoUpload, examAttendanceController.faceCheckIn);
 router.delete('/classes/:classId/exam/rooms/:examCode/attendance', examAttendanceController.deleteRoomAttendance);
+// chốt / mở chốt điểm danh lớp thi (chỉ admin được mở chốt)
+router.post('/classes/:classId/exam/rooms/:examCode/attendance/finalize', examAttendanceController.finalizeAttendance);
+router.post('/classes/:classId/exam/rooms/:examCode/attendance/unfinalize', examAttendanceController.unfinalizeAttendance);
 router.post('/classes/:classId/exam/rooms/:examCode/qr-session', examAttendanceController.startRoomQrSession);
 router.post('/classes/:classId/exam/rooms/:examCode/qr-session/end', examAttendanceController.endRoomQrSession);
 

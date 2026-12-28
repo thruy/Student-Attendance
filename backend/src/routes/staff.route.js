@@ -13,6 +13,7 @@ route.use(verifyToken, authorize('staff'));
 route.get('/exams', examController.getMyInvigilations);
 route.get('/exams/:classId/rooms/:examCode/attendance', examAttendanceController.getRoomAttendance);
 route.post('/exams/:classId/rooms/:examCode/attendance', examAttendanceController.saveRoomAttendance);
+route.post('/exams/:classId/rooms/:examCode/attendance/finalize', examAttendanceController.finalizeAttendance);
 route.post('/exams/:classId/rooms/:examCode/qr-session', examAttendanceController.startRoomQrSession);
 route.post('/exams/:classId/rooms/:examCode/qr-session/end', examAttendanceController.endRoomQrSession);
 route.post('/exams/:classId/rooms/:examCode/face-checkin', photoUpload, examAttendanceController.faceCheckIn);

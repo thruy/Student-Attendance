@@ -8,7 +8,7 @@ const {
     activeQrFilter, isQrActive, formatQrSession, parseQrMinutes, applyQrSession, mergeManualRecords,
     canSeeQrToken, withoutQrToken
 } = require('../utils/attendance');
-const { roomCodeOf } = require('../utils/exam');
+const { roomCodeOf, isFinalized, notFinalizedFilter } = require('../utils/exam');
 
 // các handler trong file này chỉ làm việc với buổi học, phiên điểm danh lớp thi có examCode riêng
 const CLASS_SESSION = { examCode: null };
@@ -177,6 +177,9 @@ const findQrAttendance = async (token, studentId) => {
 
 const sessionLabel = (attendance) => (attendance.examCode ? 'buổi thi' : 'buổi học');
 
+// phiên QR còn nhận điểm danh: đang mở và (với phiên thi) điểm danh chưa được chốt
+const acceptsQrCheckIn = (attendance, room, now = new Date()) => isQrActive(attendance, now) && !(room && isFinalized(room, attendance));
+
 const getQrSessionInfo = async (req, res) => {
     try {
         const studentId = req.user.userId;
@@ -192,7 +195,7 @@ const getQrSessionInfo = async (req, res) => {
                 teacherName: cls.teacherId?.name,
                 date: toDateKey(attendance.date),
                 expiresAt: attendance.expiresAt,
-                active: isQrActive(attendance),
+                active: acceptsQrCheckIn(attendance, room),
                 requiresLocation: hasLocation(attendance),
                 alreadyCheckedIn: record?.status === 'yes',
                 exam: room
@@ -209,11 +212,11 @@ const checkInByQr = async (req, res) => {
     try {
         const studentId = req.user.userId;
         const { token, lat, lng, accuracy } = req.body;
-        const { attendance, status, message } = await findQrAttendance(token, studentId);
+        const { attendance, room, status, message } = await findQrAttendance(token, studentId);
         if (!attendance) { return res.status(status).json({ message }); }
 
         const now = new Date();
-        if (!isQrActive(attendance, now)) {
+        if (!acceptsQrCheckIn(attendance, room, now)) {
             return res.status(410).json({ message: 'Phiên điểm danh đã kết thúc hoặc hết hạn' });
         }
 
@@ -253,11 +256,12 @@ const checkInByQr = async (req, res) => {
         if (location) update['records.$.location'] = location;
         if (distance !== undefined) update['records.$.distance'] = distance;
 
-        // cập nhật nguyên tử để tránh ghi đè khi nhiều sinh viên điểm danh cùng lúc
+        // cập nhật nguyên tử để tránh ghi đè khi nhiều sinh viên điểm danh cùng lúc; phiên thi vừa bị chốt thì không ghi
         const result = await Attendances.updateOne(
             {
                 _id: attendance._id,
                 ...activeQrFilter(now),
+                ...(room ? notFinalizedFilter(room) : {}),
                 records: { $elemMatch: { studentId: studentObjectId, status: { $ne: 'yes' } } }
             },
             { $set: update }

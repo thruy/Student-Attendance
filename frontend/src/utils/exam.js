@@ -91,6 +91,17 @@ export const formatTime = (iso) => new Date(iso).toLocaleTimeString('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit'
 });
 
+// trạng thái điểm danh lớp thi (backend utils/exam.js#attendanceStatusOf) -> nhãn + màu Badge
+export const ATTENDANCE_STATUS = {
+    none: { label: 'Chưa điểm danh', bg: 'secondary' },
+    open: { label: 'Đang điểm danh', bg: 'warning' },
+    reopened: { label: 'Đã mở chốt', bg: 'info' },
+    finalized: { label: 'Đã chốt', bg: 'success' }
+};
+
+// độ dài tối đa lý do mở chốt, giống backend examAttendance.controller.js
+export const MAX_UNFINALIZE_REASON = 500;
+
 // lỗi trả về từ backend: { message } hoặc { errors: [{ field: 'rooms[0].room', message }] }
 export const formatExamErrors = (data) => {
     if (data?.errors) {

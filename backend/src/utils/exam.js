@@ -12,6 +12,42 @@ const examDateKey = (room) => dateKeyInVN(room.startTime);
 // lớp thi đã qua ngày thi thì coi như đã điểm danh
 const isPastExam = (room) => examDateKey(room) < todayInVN();
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// thời điểm hết ngày thi (0h ngày hôm sau, giờ VN): lúc hệ thống tự chốt điểm danh
+const examDayEnd = (room) => new Date(new Date(`${examDateKey(room)}T00:00:00+07:00`).getTime() + DAY_MS);
+
+// admin mở chốt sau khi hết ngày thi thì không tự chốt lại (mở chốt trong ngày thi vẫn tự chốt khi hết ngày)
+const isReopenedAfterExamDay = (room, attendance) => !!attendance?.reopenedAt && attendance.reopenedAt >= examDayEnd(room);
+
+// điểm danh lớp thi đã chốt: đã bấm chốt, hoặc đã hết ngày thi mà admin chưa mở chốt (tự chốt, kể cả chưa có phiên)
+const isFinalized = (room, attendance) => !!attendance?.finalizedAt
+    || (isPastExam(room) && !isReopenedAfterExamDay(room, attendance));
+
+// điều kiện thêm vào filter của mọi lệnh ghi điểm danh lớp thi, để lệnh chốt chen vào giữa lúc đọc và ghi không bị ghi đè
+const notFinalizedFilter = (room) => ({
+    finalizedAt: null,
+    ...(isPastExam(room) ? { reopenedAt: { $gte: examDayEnd(room) } } : {})
+});
+
+// trạng thái điểm danh hiển thị trong danh sách lớp thi:
+// none (chưa có phiên) | open (đang điểm danh) | reopened (admin đã mở chốt) | finalized (đã chốt, kể cả tự chốt)
+const attendanceStatusOf = (room, attendance) => {
+    if (isFinalized(room, attendance)) return 'finalized';
+    if (!attendance) return 'none';
+    return attendance.reopenedAt ? 'reopened' : 'open';
+};
+
+// trạng thái điểm danh của nhiều lớp thi, items: [{ classId, room }], trả về theo đúng thứ tự items
+const getAttendanceStatuses = async (items) => {
+    if (items.length === 0) return [];
+    const key = (classId, examCode) => `${classId}:${examCode}`;
+    const attendances = await Attendances.find({ $or: items.map(({ classId, room }) => ({ classId, examCode: room.examCode })) })
+        .select('classId examCode finalizedAt reopenedAt');
+    const byKey = new Map(attendances.map(a => [key(a.classId, a.examCode), a]));
+    return items.map(({ classId, room }) => attendanceStatusOf(room, byKey.get(key(classId, room.examCode))));
+};
+
 // mã phòng thi để hiển thị, room.roomId cần populate
 const roomCodeOf = (room) => room.roomId?.code ?? '';
 
@@ -102,12 +138,15 @@ const findExamConflicts = async ({ classId, rows, lockedCodes, roomMap }) => {
 
 // tìm lớp thi và kiểm tra quyền: admin, cán bộ coi thi (giảng viên / nhân viên) của lớp thi được điểm danh;
 // giảng viên của lớp và giáo vụ (hậu kiểm) chỉ được xem. permissions:
-// QR và khuôn mặt chỉ trong ngày thi; thủ công thì cán bộ coi thi chỉ trong ngày thi, admin bất kỳ lúc nào
+// QR và khuôn mặt chỉ trong ngày thi; thủ công thì cán bộ coi thi chỉ trong ngày thi, admin bất kỳ lúc nào;
+// đã chốt thì không ai điểm danh được. Chốt: cán bộ coi thi / admin từ ngày thi (sau ngày thi chỉ admin, khi đã mở chốt);
+// mở chốt: chỉ admin. attendance = phiên điểm danh của lớp thi (null nếu chưa có), finalized = isFinalized
 const findAccessibleExamRoom = async (classId, examCode, user) => {
     if (!mongoose.isValidObjectId(classId)) return { status: 404, message: 'Không tìm thấy lớp học' };
-    const [cls, exam] = await Promise.all([
+    const [cls, exam, attendance] = await Promise.all([
         Classes.findById(classId),
-        ExamClasses.findOne({ classId }).populate('rooms.roomId', 'code name')
+        ExamClasses.findOne({ classId }).populate('rooms.roomId', 'code name'),
+        Attendances.findOne({ classId, examCode: String(examCode) })
     ]);
     if (!cls) return { status: 404, message: 'Không tìm thấy lớp học' };
 
@@ -123,17 +162,22 @@ const findAccessibleExamRoom = async (classId, examCode, user) => {
     }
 
     const canEdit = isAdmin || isInvigilator;
-    const isExamDay = todayInVN() === examDateKey(room);
+    const today = todayInVN();
+    const examDate = examDateKey(room);
+    const isExamDay = today === examDate;
+    const finalized = isFinalized(room, attendance);
     const permissions = {
         edit: canEdit,
-        manual: canEdit && (isAdmin || isExamDay),
-        qr: canEdit && isExamDay,
-        face: canEdit && isExamDay
+        manual: canEdit && (isAdmin || isExamDay) && !finalized,
+        qr: canEdit && isExamDay && !finalized,
+        face: canEdit && isExamDay && !finalized,
+        finalize: canEdit && !finalized && today >= examDate && (isAdmin || isExamDay),
+        unfinalize: isAdmin && finalized
     };
-    return { cls, exam, room, canEdit, permissions };
+    return { cls, exam, room, attendance, finalized, canEdit, permissions };
 };
 
 module.exports = {
-    examDateKey, isPastExam, roomCodeOf, getLockedExamCodes, hasUnlockedExamInRoom,
-    findExamConflicts, findAccessibleExamRoom
+    examDateKey, isPastExam, examDayEnd, isFinalized, notFinalizedFilter, attendanceStatusOf, getAttendanceStatuses,
+    roomCodeOf, getLockedExamCodes, hasUnlockedExamInRoom, findExamConflicts, findAccessibleExamRoom
 };
