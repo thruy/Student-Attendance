@@ -1,12 +1,10 @@
 // nhập sinh viên / giảng viên / nhân viên từ Excel: tạo file mẫu, đọc file, xuất các dòng lỗi
-// exceljs khá nặng nên chỉ tải khi cần (không nằm trong bundle chính)
 import { getProfileLabels } from './profileLabels';
+import { loadExcelJS, saveWorkbook } from './excel';
 
 export const MAX_IMPORT_ROWS = 1000; // khớp với backend
 export const GENDERS = ['Nam', 'Nữ', 'Khác'];
 export const IMPORT_FIELDS = ['name', 'code', 'email', 'gender', 'dob'];
-
-const loadExcelJS = async () => (await import('exceljs')).default;
 
 // tiêu đề cột trong file mẫu, theo thứ tự IMPORT_FIELDS
 export const importHeaders = (role) => ({
@@ -77,18 +75,6 @@ const parseGender = (value) => GENDERS.find(g => g.toLowerCase() === value.toLow
 export const formatDob = (dob) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || '');
     return match ? `${match[3]}/${match[2]}/${match[1]}` : dob;
-};
-
-const saveWorkbook = async (workbook, fileName) => {
-    const buffer = await workbook.xlsx.writeBuffer();
-    const url = URL.createObjectURL(new Blob([buffer], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
 };
 
 // sheet theo mẫu nhập; rows: [{ name, code, email, gender, dob, error? }], withError: thêm cột "Lỗi"

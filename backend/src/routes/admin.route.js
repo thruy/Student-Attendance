@@ -6,6 +6,7 @@ const attendanceController = require('../controllers/attendance.controller');
 const projectController = require('../controllers/project.controller');
 const examController = require('../controllers/exam.controller');
 const examAttendanceController = require('../controllers/examAttendance.controller');
+const reportController = require('../controllers/report.controller');
 const faceController = require('../controllers/face.controller');
 const roomController = require('../controllers/room.controller');
 const { photoUpload, reportUpload } = require('../middleware/upload.middleware');
@@ -80,6 +81,9 @@ router.post('/classes/:classId/exam/rooms/:examCode/attendance/finalize', examAt
 router.post('/classes/:classId/exam/rooms/:examCode/attendance/unfinalize', examAttendanceController.unfinalizeAttendance);
 router.post('/classes/:classId/exam/rooms/:examCode/qr-session', examAttendanceController.startRoomQrSession);
 router.post('/classes/:classId/exam/rooms/:examCode/qr-session/end', examAttendanceController.endRoomQrSession);
+
+// báo cáo hậu kiểm điểm danh thi theo học kỳ (chỉ đọc)
+router.get('/reports/exam-attendance', reportController.getExamAttendanceReport);
 
 // quản lý phòng thi
 router.get('/rooms', roomController.getRooms);

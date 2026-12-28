@@ -18,6 +18,7 @@ const NAV_LINKS = {
         { to: 'class', label: 'Lớp học' },
         { to: 'room', label: 'Phòng thi' },
         { to: 'project', label: 'Đồ án' },
+        { to: 'report', label: 'Hậu kiểm' },
     ],
     academic_affair: [
         { to: 'student', label: 'Sinh viên' },
@@ -25,7 +26,8 @@ const NAV_LINKS = {
         { to: 'staff', label: 'Nhân viên' },
         { to: 'class', label: 'Lớp học' },
         { to: 'room', label: 'Phòng thi' },
-        { to: 'project', label: 'Đồ án' }
+        { to: 'project', label: 'Đồ án' },
+        { to: 'report', label: 'Hậu kiểm' }
     ],
     staff: [
         { to: 'invigilation', label: 'Coi thi' }

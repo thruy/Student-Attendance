@@ -5,6 +5,7 @@ const classController = require('../controllers/class.controller');
 const attendanceController = require('../controllers/attendance.controller');
 const examController = require('../controllers/exam.controller');
 const examAttendanceController = require('../controllers/examAttendance.controller');
+const reportController = require('../controllers/report.controller');
 const faceController = require('../controllers/face.controller');
 const roomController = require('../controllers/room.controller');
 const projectController = require('../controllers/project.controller');
@@ -60,10 +61,13 @@ router.delete('/classes/:classId/students/:studentId', classController.removeStu
 
 // quản lý lớp thi, chia lớp thi
 router.get('/classes/:classId/exam', examController.getClassExam);
-// điểm danh lớp thi: chỉ xem
-router.get('/classes/:classId/exam/rooms/:examCode/attendance', examAttendanceController.getRoomAttendance);
 router.put('/classes/:classId/exam', saveExamValidate, examController.saveClassExam);
 router.delete('/classes/:classId/exam', examController.deleteClassExam);
+// điểm danh lớp thi: chỉ xem
+router.get('/classes/:classId/exam/rooms/:examCode/attendance', examAttendanceController.getRoomAttendance);
+
+// báo cáo hậu kiểm điểm danh thi theo học kỳ (chỉ đọc)
+router.get('/reports/exam-attendance', reportController.getExamAttendanceReport);
 
 // quản lý phòng
 router.get('/rooms', roomController.getRooms);

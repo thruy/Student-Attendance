@@ -141,6 +141,12 @@ const createManageService = (API_URL) => {
         return res.data;
     };
 
+    // báo cáo hậu kiểm điểm danh thi của một học kỳ: { summary, rooms, absentStudents, warnings, rules }
+    const getExamAttendanceReport = async (semester) => {
+        const res = await axios.get(`${API_URL}/reports/exam-attendance`, { params: { semester }, withCredentials: true });
+        return res.data;
+    };
+
     const createClass = async (payload) => {
         const res = await axios.post(`${API_URL}/classes`, payload, { withCredentials: true });
         return res.data;
@@ -261,7 +267,7 @@ const createManageService = (API_URL) => {
 
         getAllClasses, getClassDetail, createClass, updateClass, deleteClass,
         getStudentsForClassModal, addStudentsToClass, removeStudentFromClass,
-        getClassExam, saveClassExam, deleteClassExam, getExamRoomAttendance,
+        getClassExam, saveClassExam, deleteClassExam, getExamRoomAttendance, getExamAttendanceReport,
 
         getRooms, getRoomDetail, createRoom, updateRoom, deleteRoom,
 
