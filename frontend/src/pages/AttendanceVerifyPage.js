@@ -133,7 +133,7 @@ function AttendanceVerifyPage() {
             <Modal.Footer>
                 <Button variant="outline-secondary" onClick={goHome}>Về trang chủ</Button>
                 {isStudent && canCheckIn && (
-                    <Button variant="success" onClick={handleConfirm} disabled={submitting || locating}>
+                    <Button variant="dark" onClick={handleConfirm} disabled={submitting || locating}>
                         {submitting && <Spinner animation="border" size="sm" className="me-2" />}
                         Xác nhận điểm danh
                     </Button>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal, Table, Button } from "react-bootstrap";
-import { CheckCircle, XCircleFill, Circle } from "react-bootstrap-icons";
+import { CheckCircleFill, XCircleFill, Circle } from "react-bootstrap-icons";
 
 function AttendanceModal({ show, onClose, students, date, initialRecords, onSave }) {
     const [records, setRecords] = useState({});
@@ -54,13 +54,13 @@ function AttendanceModal({ show, onClose, students, date, initialRecords, onSave
                                 <td>{s.name}</td>
                                 <td className="text-center" style={{ cursor: "pointer" }}>
                                     {records[s.id] === "yes" && (
-                                        <CheckCircle size={20} color="royalblue" onClick={() => toggleStatus(s.id)} />
+                                        <CheckCircleFill size={20} className="att-yes" onClick={() => toggleStatus(s.id)} />
                                     )}
                                     {records[s.id] === "no" && (
-                                        <XCircleFill size={20} color="red" onClick={() => toggleStatus(s.id)} />
+                                        <XCircleFill size={20} className="att-no" onClick={() => toggleStatus(s.id)} />
                                     )}
                                     {!records[s.id] && (
-                                        <Circle size={20} color="gray" onClick={() => toggleStatus(s.id)} title="Chưa điểm danh" />
+                                        <Circle size={20} className="att-pending" onClick={() => toggleStatus(s.id)} title="Chưa điểm danh" />
                                     )}
                                 </td>
                             </tr>
@@ -70,8 +70,8 @@ function AttendanceModal({ show, onClose, students, date, initialRecords, onSave
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="outline-danger" onClick={onClose}>Hủy</Button>
-                <Button variant="success" onClick={handleSave} >Lưu kết quả</Button>
+                <Button variant="outline-dark" onClick={onClose}>Hủy</Button>
+                <Button variant="dark" onClick={handleSave} >Lưu kết quả</Button>
             </Modal.Footer>
         </Modal>
     )

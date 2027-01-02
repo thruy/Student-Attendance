@@ -77,7 +77,7 @@ const NavBar = () => {
                             ))}
                         </Nav>
                         <Nav>
-                            <NavDropdown className='fw-semibold' color='black' title={`Xin chào, ${user?.name || ""} `}>
+                            <NavDropdown className='user-dropdown' align='end' title={`Xin chào, ${user?.name || ""} `}>
                                 <NavDropdown.Item as={Link} to={`${basePath}/profile`}>Thông tin cá nhân</NavDropdown.Item>
                                 <NavDropdown.Item onClick={() => setShowChangePassword(true)}>Đổi mật khẩu</NavDropdown.Item>
                                 <NavDropdown.Divider />

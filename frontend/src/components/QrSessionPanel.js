@@ -34,7 +34,7 @@ function QrSessionPanel({ session, onEnd, onExpire }) {
     };
 
     return (
-        <Card className="mt-4 border-success">
+        <Card className="mt-4 border-dark">
             <Card.Header as="h5" className="text-center">Phiên điểm danh QR đang diễn ra</Card.Header>
             <Card.Body>
                 <Row className="align-items-center">
@@ -44,7 +44,7 @@ function QrSessionPanel({ session, onEnd, onExpire }) {
                     <Col md={7}>
                         <p className="mb-2"><strong>Ngày điểm danh:</strong> {session.date}</p>
                         <p className="mb-2"><strong>Thời gian còn hiệu lực:</strong> <span className="fs-5">{formatRemaining(remaining)}</span></p>
-                        <p className="mb-2"><strong>Đã điểm danh:</strong> <span className="fs-5 text-success">{session.checkedIn}/{session.total}</span> sinh viên</p>
+                        <p className="mb-2"><strong>Đã điểm danh:</strong> <span className="fs-5 fw-semibold">{session.checkedIn}/{session.total}</span> sinh viên</p>
                         <p className="mb-3">
                             <strong>Phạm vi vị trí:</strong>{' '}
                             {session.hasLocation ? `trong bán kính ${session.radius} m` : 'không kiểm tra vị trí'}
@@ -53,7 +53,7 @@ function QrSessionPanel({ session, onEnd, onExpire }) {
                             <Form.Control value={session.qrUrl} readOnly />
                             <Button variant="outline-secondary" onClick={handleCopy}>{copied ? 'Đã sao chép' : 'Sao chép link'}</Button>
                         </InputGroup>
-                        <Button variant="danger" onClick={onEnd}>Kết thúc phiên điểm danh</Button>
+                        <Button variant="outline-danger" onClick={onEnd}>Kết thúc phiên điểm danh</Button>
                     </Col>
                 </Row>
             </Card.Body>

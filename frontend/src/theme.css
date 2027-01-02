@@ -1,0 +1,622 @@
+/* =========================================================
+   THEME ĐƠN SẮC (đen trắng) — nạp SAU bootstrap.css
+   Chỉ dùng màu cho trạng thái (có mặt / vắng / cảnh báo...),
+   mọi thứ khác đi theo thang xám --sa-gray-*.
+   ========================================================= */
+
+:root {
+  /* ----- thang xám ----- */
+  --sa-gray-0: #ffffff;
+  --sa-gray-50: #fafafa;
+  --sa-gray-100: #f5f5f5;
+  --sa-gray-200: #e5e5e5;
+  --sa-gray-300: #d4d4d4;
+  --sa-gray-400: #a3a3a3;
+  --sa-gray-500: #737373;
+  --sa-gray-600: #525252;
+  --sa-gray-700: #404040;
+  --sa-gray-800: #262626;
+  --sa-gray-900: #171717;
+  --sa-gray-950: #0a0a0a;
+
+  /* ----- màu trạng thái (dùng tiết chế) ----- */
+  --sa-success: #15803d;
+  --sa-success-bg: #f0fdf4;
+  --sa-success-border: #bbf7d0;
+  --sa-success-text: #166534;
+  --sa-danger: #dc2626;
+  --sa-danger-bg: #fef2f2;
+  --sa-danger-border: #fecaca;
+  --sa-danger-text: #991b1b;
+  --sa-warning: #d97706;
+  --sa-warning-bg: #fffbeb;
+  --sa-warning-border: #fde68a;
+  --sa-warning-text: #92400e;
+  --sa-info: #2563eb;
+  --sa-info-bg: #eff6ff;
+  --sa-info-border: #bfdbfe;
+  --sa-info-text: #1e40af;
+
+  /* ----- hình khối ----- */
+  --sa-radius-sm: 6px;
+  --sa-radius: 8px;
+  --sa-radius-lg: 12px;
+  --sa-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --sa-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --sa-focus-ring: 0 0 0 3px rgba(23, 23, 23, 0.15);
+  --sa-transition: 0.15s ease;
+
+  /* ----- font ----- */
+  --sa-font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --sa-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ----- ánh xạ sang biến của Bootstrap ----- */
+  --bs-font-sans-serif: var(--sa-font-sans);
+  --bs-font-monospace: var(--sa-font-mono);
+  --bs-body-font-size: 0.9375rem;
+  --bs-body-line-height: 1.55;
+  --bs-body-color: var(--sa-gray-900);
+  --bs-body-color-rgb: 23, 23, 23;
+  --bs-body-bg: var(--sa-gray-0);
+  --bs-heading-color: var(--sa-gray-950);
+  --bs-emphasis-color: var(--sa-gray-950);
+  --bs-secondary-color: var(--sa-gray-500);
+  --bs-tertiary-bg: var(--sa-gray-50);
+  --bs-border-color: var(--sa-gray-200);
+  --bs-border-color-translucent: rgba(0, 0, 0, 0.1);
+  --bs-border-radius: var(--sa-radius);
+  --bs-border-radius-sm: var(--sa-radius-sm);
+  --bs-border-radius-lg: var(--sa-radius-lg);
+  --bs-box-shadow-sm: var(--sa-shadow-sm);
+  --bs-box-shadow: var(--sa-shadow);
+
+  /* primary = đen: text-primary, border-primary, bg-primary... đều thành đen */
+  --bs-primary: var(--sa-gray-900);
+  --bs-primary-rgb: 23, 23, 23;
+  --bs-primary-text-emphasis: var(--sa-gray-900);
+  --bs-primary-bg-subtle: var(--sa-gray-100);
+  --bs-primary-border-subtle: var(--sa-gray-300);
+
+  --bs-secondary-text-emphasis: var(--sa-gray-700);
+  --bs-secondary-bg-subtle: var(--sa-gray-100);
+  --bs-secondary-border-subtle: var(--sa-gray-200);
+
+  --bs-success-text-emphasis: var(--sa-success-text);
+  --bs-success-bg-subtle: var(--sa-success-bg);
+  --bs-success-border-subtle: var(--sa-success-border);
+  --bs-danger-text-emphasis: var(--sa-danger-text);
+  --bs-danger-bg-subtle: var(--sa-danger-bg);
+  --bs-danger-border-subtle: var(--sa-danger-border);
+  --bs-warning-text-emphasis: var(--sa-warning-text);
+  --bs-warning-bg-subtle: var(--sa-warning-bg);
+  --bs-warning-border-subtle: var(--sa-warning-border);
+  /* alert info chỉ là thông báo thường -> xám */
+  --bs-info-text-emphasis: var(--sa-gray-700);
+  --bs-info-bg-subtle: var(--sa-gray-50);
+  --bs-info-border-subtle: var(--sa-gray-200);
+
+  --bs-link-color: var(--sa-gray-900);
+  --bs-link-color-rgb: 23, 23, 23;
+  --bs-link-hover-color: var(--sa-gray-600);
+  --bs-link-hover-color-rgb: 82, 82, 82;
+  --bs-focus-ring-color: rgba(23, 23, 23, 0.15);
+}
+
+/* ===================== Nền tảng ===================== */
+body {
+  background-color: var(--sa-gray-50);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+code, kbd, pre, samp {
+  font-family: var(--sa-font-mono);
+}
+
+::selection {
+  background: var(--sa-gray-900);
+  color: var(--sa-gray-0);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+/* chữ số cùng độ rộng để các cột số thẳng hàng */
+.table,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono {
+  font-family: var(--sa-font-mono);
+  font-size: 0.9em;
+}
+
+/* ===================== Nút =====================
+   Chỉ có 3 kiểu: primary (nền đen), secondary (viền), ghost (link).
+   Các variant màu của Bootstrap được quy về các kiểu này;
+   riêng danger giữ màu đỏ vì là hành động phá hủy. */
+.btn {
+  --bs-btn-font-weight: 500;
+  --bs-btn-padding-x: 1rem;
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-font-size: 0.9375rem;
+  --bs-btn-border-radius: var(--sa-radius);
+  --bs-btn-focus-box-shadow: var(--sa-focus-ring);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  transition: color var(--sa-transition), background-color var(--sa-transition),
+    border-color var(--sa-transition), box-shadow var(--sa-transition);
+}
+
+.btn-sm {
+  --bs-btn-padding-x: 0.75rem;
+  --bs-btn-padding-y: 0.3rem;
+  --bs-btn-font-size: 0.8125rem;
+  --bs-btn-border-radius: var(--sa-radius-sm);
+}
+
+.btn-lg {
+  --bs-btn-padding-x: 1.5rem;
+  --bs-btn-padding-y: 0.7rem;
+  --bs-btn-font-size: 1rem;
+  --bs-btn-border-radius: var(--sa-radius);
+}
+
+/* primary: nền đen */
+.btn-primary,
+.btn-dark,
+.btn-success,
+.btn-info,
+.btn-warning {
+  --bs-btn-color: var(--sa-gray-0);
+  --bs-btn-bg: var(--sa-gray-900);
+  --bs-btn-border-color: var(--sa-gray-900);
+  --bs-btn-hover-color: var(--sa-gray-0);
+  --bs-btn-hover-bg: var(--sa-gray-700);
+  --bs-btn-hover-border-color: var(--sa-gray-700);
+  --bs-btn-active-color: var(--sa-gray-0);
+  --bs-btn-active-bg: var(--sa-gray-950);
+  --bs-btn-active-border-color: var(--sa-gray-950);
+  --bs-btn-disabled-color: var(--sa-gray-0);
+  --bs-btn-disabled-bg: var(--sa-gray-400);
+  --bs-btn-disabled-border-color: var(--sa-gray-400);
+}
+
+/* secondary: nền trắng, viền xám */
+.btn-outline-dark,
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-success,
+.btn-outline-info,
+.btn-outline-warning,
+.btn-secondary,
+.btn-light {
+  --bs-btn-color: var(--sa-gray-900);
+  --bs-btn-bg: var(--sa-gray-0);
+  --bs-btn-border-color: var(--sa-gray-300);
+  --bs-btn-hover-color: var(--sa-gray-950);
+  --bs-btn-hover-bg: var(--sa-gray-100);
+  --bs-btn-hover-border-color: var(--sa-gray-400);
+  --bs-btn-active-color: var(--sa-gray-950);
+  --bs-btn-active-bg: var(--sa-gray-200);
+  --bs-btn-active-border-color: var(--sa-gray-400);
+  --bs-btn-disabled-color: var(--sa-gray-400);
+  --bs-btn-disabled-bg: var(--sa-gray-0);
+  --bs-btn-disabled-border-color: var(--sa-gray-200);
+}
+
+/* danger dạng viền: trông như nút thường, chỉ chữ đỏ */
+.btn-outline-danger {
+  --bs-btn-color: var(--sa-danger-text);
+  --bs-btn-bg: var(--sa-gray-0);
+  --bs-btn-border-color: var(--sa-gray-300);
+  --bs-btn-hover-color: var(--sa-danger-text);
+  --bs-btn-hover-bg: var(--sa-danger-bg);
+  --bs-btn-hover-border-color: var(--sa-danger-border);
+  --bs-btn-active-color: var(--sa-danger-text);
+  --bs-btn-active-bg: var(--sa-danger-border);
+  --bs-btn-active-border-color: var(--sa-danger-border);
+  --bs-btn-disabled-color: var(--sa-gray-400);
+  --bs-btn-disabled-bg: var(--sa-gray-0);
+  --bs-btn-disabled-border-color: var(--sa-gray-200);
+}
+
+/* danger nền: chỉ dùng cho nút xác nhận xóa */
+.btn-danger {
+  --bs-btn-color: var(--sa-gray-0);
+  --bs-btn-bg: #b91c1c;
+  --bs-btn-border-color: #b91c1c;
+  --bs-btn-hover-color: var(--sa-gray-0);
+  --bs-btn-hover-bg: #991b1b;
+  --bs-btn-hover-border-color: #991b1b;
+  --bs-btn-active-color: var(--sa-gray-0);
+  --bs-btn-active-bg: #7f1d1d;
+  --bs-btn-active-border-color: #7f1d1d;
+  --bs-btn-disabled-color: var(--sa-gray-0);
+  --bs-btn-disabled-bg: #fca5a5;
+  --bs-btn-disabled-border-color: #fca5a5;
+}
+
+/* nút sáng trên nền tối (landing) */
+.btn-outline-light {
+  --bs-btn-color: var(--sa-gray-0);
+  --bs-btn-border-color: rgba(255, 255, 255, 0.5);
+  --bs-btn-hover-color: var(--sa-gray-950);
+  --bs-btn-hover-bg: var(--sa-gray-0);
+  --bs-btn-hover-border-color: var(--sa-gray-0);
+}
+
+/* ghost */
+.btn-link {
+  --bs-btn-color: var(--sa-gray-900);
+  --bs-btn-hover-color: var(--sa-gray-600);
+  --bs-btn-active-color: var(--sa-gray-950);
+  --bs-btn-disabled-color: var(--sa-gray-400);
+  text-decoration: none;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+}
+
+/* ===================== Form ===================== */
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sa-gray-700);
+  margin-bottom: 0.375rem;
+}
+
+.form-control,
+.form-select {
+  font-size: 0.9375rem;
+  border-color: var(--sa-gray-300);
+  border-radius: var(--sa-radius);
+  padding: 0.5rem 0.75rem;
+  transition: border-color var(--sa-transition), box-shadow var(--sa-transition);
+}
+
+.form-select {
+  padding-right: 2.25rem;
+}
+
+.form-control[type='file']::file-selector-button {
+  padding: 0.5rem 0.75rem;
+  margin: -0.5rem -0.75rem;
+  margin-inline-end: 0.75rem;
+  background-color: var(--sa-gray-100);
+  color: var(--sa-gray-800);
+}
+
+.form-control[type='file']:hover:not(:disabled):not([readonly])::file-selector-button {
+  background-color: var(--sa-gray-200);
+}
+
+.form-control-sm,
+.form-select-sm {
+  font-size: 0.8125rem;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+  border-radius: var(--sa-radius-sm);
+}
+
+.form-control:hover:not(:disabled):not(:focus),
+.form-select:hover:not(:disabled):not(:focus) {
+  border-color: var(--sa-gray-400);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--sa-gray-900);
+  box-shadow: var(--sa-focus-ring);
+}
+
+.form-control::placeholder {
+  color: var(--sa-gray-400);
+}
+
+.form-control:disabled,
+.form-select:disabled,
+.form-control[readonly] {
+  background-color: var(--sa-gray-100);
+  color: var(--sa-gray-600);
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--sa-danger);
+}
+
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
+.invalid-feedback {
+  color: var(--sa-danger);
+}
+
+.input-group-text {
+  background-color: var(--sa-gray-0);
+  border-color: var(--sa-gray-300);
+  color: var(--sa-gray-500);
+}
+
+.input-group:focus-within .input-group-text {
+  border-color: var(--sa-gray-900);
+}
+
+.form-check-input {
+  border-color: var(--sa-gray-400);
+}
+
+.form-check-input:checked {
+  background-color: var(--sa-gray-900);
+  border-color: var(--sa-gray-900);
+}
+
+.form-check-input:focus {
+  border-color: var(--sa-gray-900);
+  box-shadow: var(--sa-focus-ring);
+}
+
+.form-check-input:indeterminate {
+  background-color: var(--sa-gray-900);
+  border-color: var(--sa-gray-900);
+}
+
+/* ===================== Bảng ===================== */
+.table {
+  --bs-table-color: var(--sa-gray-900);
+  --bs-table-border-color: var(--sa-gray-200);
+  --bs-table-hover-bg: var(--sa-gray-50);
+  --bs-table-hover-color: var(--sa-gray-900);
+  --bs-table-striped-bg: var(--sa-gray-50);
+  --bs-table-active-bg: var(--sa-gray-100);
+  font-size: 0.9375rem;
+}
+
+.table > thead > tr > th {
+  background-color: var(--sa-gray-50);
+  color: var(--sa-gray-500);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.table > :not(caption) > * > * {
+  vertical-align: middle;
+}
+
+/* chỉ giữ đường kẻ ngang, kể cả khi dùng prop bordered */
+.table-bordered > :not(caption) > * > * {
+  border-left-width: 0;
+  border-right-width: 0;
+}
+
+/* ===================== Alert ===================== */
+.alert {
+  --bs-alert-padding-y: 0.75rem;
+  --bs-alert-padding-x: 1rem;
+  --bs-alert-border-radius: var(--sa-radius);
+  font-size: 0.9375rem;
+  border-left-width: 3px;
+}
+
+.alert-danger { border-left-color: var(--sa-danger); }
+.alert-success { border-left-color: var(--sa-success); }
+.alert-warning { border-left-color: var(--sa-warning); }
+.alert-info,
+.alert-secondary,
+.alert-primary { border-left-color: var(--sa-gray-900); }
+
+/* ===================== Badge =====================
+   badge trạng thái dạng "soft": nền nhạt + chữ đậm màu */
+.badge {
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+  padding: 0.3em 0.65em;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.badge.bg-secondary,
+.badge.bg-light {
+  background-color: var(--sa-gray-100) !important;
+  color: var(--sa-gray-700) !important;
+  border-color: var(--sa-gray-200);
+}
+
+.badge.bg-primary,
+.badge.bg-dark {
+  background-color: var(--sa-gray-900) !important;
+  color: var(--sa-gray-0) !important;
+}
+
+.badge.bg-success {
+  background-color: var(--sa-success-bg) !important;
+  color: var(--sa-success-text) !important;
+  border-color: var(--sa-success-border);
+}
+
+.badge.bg-danger {
+  background-color: var(--sa-danger-bg) !important;
+  color: var(--sa-danger-text) !important;
+  border-color: var(--sa-danger-border);
+}
+
+.badge.bg-warning {
+  background-color: var(--sa-warning-bg) !important;
+  color: var(--sa-warning-text) !important;
+  border-color: var(--sa-warning-border);
+}
+
+.badge.bg-info {
+  background-color: var(--sa-info-bg) !important;
+  color: var(--sa-info-text) !important;
+  border-color: var(--sa-info-border);
+}
+
+/* ===================== Card ===================== */
+.card {
+  --bs-card-border-color: var(--sa-gray-200);
+  --bs-card-border-radius: var(--sa-radius-lg);
+  --bs-card-inner-border-radius: calc(var(--sa-radius-lg) - 1px);
+  --bs-card-cap-bg: var(--sa-gray-50);
+  --bs-card-spacer-y: 1.25rem;
+  --bs-card-spacer-x: 1.25rem;
+  box-shadow: var(--sa-shadow-sm);
+}
+
+.card-title {
+  font-weight: 600;
+}
+
+/* ===================== Modal ===================== */
+.modal {
+  --bs-modal-border-radius: var(--sa-radius-lg);
+  --bs-modal-inner-border-radius: calc(var(--sa-radius-lg) - 1px);
+  --bs-modal-border-color: var(--sa-gray-200);
+  --bs-modal-header-border-color: var(--sa-gray-200);
+  --bs-modal-footer-border-color: var(--sa-gray-200);
+  --bs-modal-header-padding: 1rem 1.5rem;
+  --bs-modal-padding: 1.5rem;
+  --bs-modal-box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+}
+
+.modal-content {
+  box-shadow: var(--bs-modal-box-shadow);
+}
+
+.modal-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.modal-footer {
+  padding: 0.75rem 1.5rem;
+  gap: 0.5rem;
+}
+
+.modal-footer > * {
+  margin: 0;
+}
+
+.modal-backdrop {
+  --bs-backdrop-bg: var(--sa-gray-950);
+  --bs-backdrop-opacity: 0.4;
+}
+
+.btn-close:focus {
+  box-shadow: var(--sa-focus-ring);
+}
+
+/* ===================== Dropdown ===================== */
+.dropdown-menu {
+  --bs-dropdown-border-color: var(--sa-gray-200);
+  --bs-dropdown-border-radius: var(--sa-radius);
+  --bs-dropdown-box-shadow: var(--sa-shadow);
+  --bs-dropdown-font-size: 0.9375rem;
+  --bs-dropdown-link-color: var(--sa-gray-800);
+  --bs-dropdown-link-hover-bg: var(--sa-gray-100);
+  --bs-dropdown-link-hover-color: var(--sa-gray-950);
+  --bs-dropdown-link-active-bg: var(--sa-gray-900);
+  --bs-dropdown-link-active-color: var(--sa-gray-0);
+  --bs-dropdown-item-padding-y: 0.45rem;
+  --bs-dropdown-padding-x: 0.25rem;
+  box-shadow: var(--bs-dropdown-box-shadow);
+}
+
+.dropdown-item {
+  border-radius: var(--sa-radius-sm);
+}
+
+/* ===================== Tabs / Nav ===================== */
+.nav {
+  --bs-nav-link-color: var(--sa-gray-600);
+  --bs-nav-link-hover-color: var(--sa-gray-950);
+}
+
+/* tab dạng gạch chân */
+.nav-tabs {
+  --bs-nav-tabs-border-color: var(--sa-gray-200);
+  --bs-nav-tabs-link-hover-border-color: transparent transparent var(--sa-gray-300);
+  --bs-nav-tabs-link-active-color: var(--sa-gray-950);
+  --bs-nav-tabs-link-active-bg: transparent;
+  --bs-nav-tabs-link-active-border-color: transparent transparent var(--sa-gray-900);
+  gap: 0.5rem;
+}
+
+.nav-tabs .nav-link {
+  border-width: 0 0 2px;
+  border-radius: 0;
+  font-weight: 500;
+  padding: 0.6rem 0.25rem;
+  margin-right: 1rem;
+}
+
+.nav-tabs .nav-link.active {
+  font-weight: 600;
+}
+
+/* ===================== Phân trang ===================== */
+.pagination {
+  --bs-pagination-color: var(--sa-gray-700);
+  --bs-pagination-border-color: var(--sa-gray-200);
+  --bs-pagination-hover-color: var(--sa-gray-950);
+  --bs-pagination-hover-bg: var(--sa-gray-100);
+  --bs-pagination-hover-border-color: var(--sa-gray-300);
+  --bs-pagination-focus-color: var(--sa-gray-950);
+  --bs-pagination-focus-bg: var(--sa-gray-100);
+  --bs-pagination-focus-box-shadow: var(--sa-focus-ring);
+  --bs-pagination-active-bg: var(--sa-gray-900);
+  --bs-pagination-active-border-color: var(--sa-gray-900);
+  --bs-pagination-disabled-color: var(--sa-gray-400);
+  --bs-pagination-border-radius: var(--sa-radius);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===================== Icon điểm danh ===================== */
+.att-yes { color: var(--sa-gray-900); }
+.att-no { color: var(--sa-danger); }
+.att-pending { color: var(--sa-gray-300); }
+
+/* ===================== Khác ===================== */
+.text-muted {
+  color: var(--sa-gray-500) !important;
+}
+
+.spinner-border,
+.spinner-grow {
+  color: var(--sa-gray-900);
+}
+
+.tooltip {
+  --bs-tooltip-bg: var(--sa-gray-900);
+  --bs-tooltip-border-radius: var(--sa-radius-sm);
+  --bs-tooltip-font-size: 0.8125rem;
+}
+
+/* viền focus rõ ràng khi dùng bàn phím */
+a:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid var(--sa-gray-900);
+  outline-offset: 2px;
+  border-radius: var(--sa-radius-sm);
+}

@@ -105,7 +105,7 @@ function ExamAttendanceReportPage() {
                     </Form.Select>
                 </Col>
                 <Col className="text-end">
-                    <Button variant="success" onClick={handleExport} disabled={!report || loading || exporting}>
+                    <Button variant="dark" onClick={handleExport} disabled={!report || loading || exporting}>
                         <FileEarmarkSpreadsheet size={18} className="me-2" />
                         {exporting ? 'Đang xuất...' : 'Xuất Excel'}
                     </Button>

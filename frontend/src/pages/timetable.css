@@ -1,61 +1,65 @@
 /* ===== Title ===== */
 .timetable-title {
-  font-weight: 600;
-  margin-bottom: 1rem;
-  padding: 0.5rem;
-  border-bottom: 3px solid #333;
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sa-gray-950);
+  margin: 0.5rem 0 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--sa-gray-200);
 }
 
 /* ===== Table ===== */
 .timetable-table {
-    margin-top: 20px;
-    border: 1px solid #c7c7c7 !important;
-  background-color: #fff;
+  margin-top: 0.5rem;
+  background-color: var(--sa-gray-0);
+  border: 1px solid var(--sa-gray-200) !important;
   border-collapse: separate;
   border-spacing: 0;
-  border-radius: 12px;
+  border-radius: var(--sa-radius-lg);
   overflow: hidden; /* quan trọng để bo góc */
+  box-shadow: var(--sa-shadow-sm);
 }
 
 /* ===== Header ===== */
 .timetable-table thead th {
-  background-color: #2b2a2a; /* đen nhạt */
-  color: #fff;
+  background-color: var(--sa-gray-50);
+  color: var(--sa-gray-500);
+  font-size: 0.75rem;
+  font-weight: 600;
   text-transform: uppercase;
-  font-size: 15px;
+  letter-spacing: 0.04em;
   text-align: center;
   vertical-align: middle;
-  padding: 16px 12px;
-  /* bỏ border dọc */
+  padding: 0.75rem 0.875rem;
   border-left: none;
   border-right: none;
+  border-bottom: 1px solid var(--sa-gray-200);
 }
 
 /* ===== Body ===== */
 .timetable-table tbody td {
-  vertical-align: top;
-  font-size: 1rem;
-  padding: 16px 12px;
-  /* bỏ border dọc */
+  vertical-align: middle;
+  padding: 0.75rem 0.875rem;
   border-left: none;
   border-right: none;
-  border-bottom: 1px solid #c7c7c7;
+  border-bottom: 1px solid var(--sa-gray-200);
 }
 
-/* Chỉ giữ đường kẻ ngang */
- tbody tr {
-  border-bottom: 1px solid #c7c7c7 !important;
+.timetable-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 /* Hover nhẹ */
-.timetable-table tbody tr:hover {
-  background-color: #f8f9fa;
+.timetable-table tbody tr:hover > td {
+  background-color: var(--sa-gray-50);
 }
 
 /* ===== STT ===== */
 .timetable-table tbody td:first-child {
   text-align: center;
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--sa-gray-500);
 }
 
 /* ===== Học phần ===== */
@@ -66,7 +70,7 @@
 /* ===== Lịch học ===== */
 .schedule-cell {
   white-space: pre-line;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 /* wrapper cho icon */
@@ -74,40 +78,39 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 16px; /* khoảng cách giữa các icon */
+  gap: 4px;
 }
 
-/* button icon chung */
+/* nút icon: xám, hover đậm lên; riêng xóa hover đỏ */
 .icon-btn {
-  padding: 6px;
-  border-radius: 50px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: none;
-  background-color: none;
+  border-radius: var(--sa-radius);
+  background-color: transparent;
+  color: var(--sa-gray-500);
   line-height: 1;
-  transition: all 0.2s ease;
+  transition: color var(--sa-transition), background-color var(--sa-transition);
 }
 
-/* icon màu */
-.icon-btn.info svg {
-  color: #0d6efd; /* xanh bootstrap */
+.icon-btn.btn-link:hover {
+  text-decoration: none;
 }
 
-.icon-btn.edit svg {
-  color: #198754; /* xanh lá */
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  color: var(--sa-gray-950);
+  background-color: var(--sa-gray-100);
 }
 
-.icon-btn.delete svg {
-  color: #dc3545; /* đỏ */
+.icon-btn.delete:hover,
+.icon-btn.delete:focus-visible {
+  color: var(--sa-danger);
+  background-color: var(--sa-danger-bg);
 }
 
-.icon-btn.reset svg {
-  color: #a3a107; 
+.icon-btn:disabled {
+  color: var(--sa-gray-300);
+  background-color: transparent;
 }
-
-/* hover */
-.icon-btn:hover svg {
-  background-color: #f1f1f1;
-  opacity: 0.75;
-  transform: scale(1.2);
-}
-

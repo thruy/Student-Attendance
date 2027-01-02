@@ -95,7 +95,7 @@ function UserImportModal({ show, onHide, role, importRows, onImported }) {
                         disabled={loading}
                         style={{ maxWidth: 420 }}
                     />
-                    <Button variant="outline-primary" onClick={() => downloadImportTemplate(role).catch(() => setError('Lỗi khi tạo file mẫu'))}>
+                    <Button variant="outline-dark" onClick={() => downloadImportTemplate(role).catch(() => setError('Lỗi khi tạo file mẫu'))}>
                         <Download className="me-2" />Tải file mẫu
                     </Button>
                 </div>
@@ -175,13 +175,13 @@ function UserImportModal({ show, onHide, role, importRows, onImported }) {
             <Modal.Footer>
                 {imported ? (
                     <>
-                        <Button variant="outline-primary" onClick={reset}>Nhập file khác</Button>
-                        <Button variant="secondary" onClick={onHide}>Đóng</Button>
+                        <Button variant="outline-dark" onClick={reset}>Nhập file khác</Button>
+                        <Button variant="outline-dark" onClick={onHide}>Đóng</Button>
                     </>
                 ) : (
                     <>
-                        <Button variant="danger" onClick={onHide} disabled={loading}>Hủy</Button>
-                        <Button variant="success" onClick={handleImport} disabled={loading || !result?.validCount}>
+                        <Button variant="outline-dark" onClick={onHide} disabled={loading}>Hủy</Button>
+                        <Button variant="dark" onClick={handleImport} disabled={loading || !result?.validCount}>
                             Nhập {result?.validCount || 0} {title}
                         </Button>
                     </>

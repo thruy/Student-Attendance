@@ -135,8 +135,8 @@ function ClassAddModal({ show, onHide, onSave, teachers }) {
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="danger" onClick={onHide}> Hủy </Button>
-                <Button variant="success" onClick={handleSave}> Thêm lớp học </Button>
+                <Button variant="outline-dark" onClick={onHide}> Hủy </Button>
+                <Button variant="dark" onClick={handleSave}> Thêm lớp học </Button>
             </Modal.Footer>
         </Modal>
     )

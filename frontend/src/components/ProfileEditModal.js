@@ -106,8 +106,8 @@ function ProfileEditModal({ show, onHide, role, profile, onSave }) {
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="danger" onClick={onHide}> Hủy </Button>
-                <Button variant="success" onClick={() => onSave(profile._id, formData)}> Cập nhật thay đổi </Button>
+                <Button variant="outline-dark" onClick={onHide}> Hủy </Button>
+                <Button variant="dark" onClick={() => onSave(profile._id, formData)}> Cập nhật thay đổi </Button>
             </Modal.Footer>
         </Modal >
     )

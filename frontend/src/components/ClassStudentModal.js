@@ -148,8 +148,8 @@ function ClassStudentModal({ show, onHide, classInfo }) {
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="danger" onClick={onHide}> Hủy </Button>
-                <Button variant="success" onClick={handleAdd}> Thêm sinh viên </Button>
+                <Button variant="outline-dark" onClick={onHide}> Hủy </Button>
+                <Button variant="dark" onClick={handleAdd}> Thêm sinh viên </Button>
             </Modal.Footer>
         </Modal>
     )

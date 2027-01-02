@@ -235,10 +235,10 @@ function ExamAttendancePage({ role }) {
                         <Button variant="dark" className="ms-2" onClick={() => setShowQrModal(true)} disabled={!permissions.qr || qrActive || showFace}>Điểm danh tự động</Button>
                         <Button variant="dark" className="ms-2" onClick={() => setShowFace(true)} disabled={!permissions.face || qrActive || showFace}>Điểm danh khuôn mặt</Button>
                         {permissions.finalize && (
-                            <Button variant="success" className="ms-2" onClick={() => setFinalizeMode('finalize')} disabled={showFace}>Chốt điểm danh</Button>
+                            <Button variant="dark" className="ms-2" onClick={() => setFinalizeMode('finalize')} disabled={showFace}>Chốt điểm danh</Button>
                         )}
                         {permissions.unfinalize && (
-                            <Button variant="outline-warning" className="ms-2" onClick={() => setFinalizeMode('unfinalize')}>Mở chốt</Button>
+                            <Button variant="outline-dark" className="ms-2" onClick={() => setFinalizeMode('unfinalize')}>Mở chốt</Button>
                         )}
                         {canDelete && deletable && (
                             <Button variant="outline-danger" className="ms-2" onClick={handleDeleteAttendance} disabled={deleting}>

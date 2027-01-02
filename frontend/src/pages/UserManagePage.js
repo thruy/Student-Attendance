@@ -198,7 +198,7 @@ function UserManagePage({ role }) {
                     {/* Add button */}
                     <Col md={6} className="text-end">
                         {config.importRows && (
-                            <Button variant="outline-success" className="me-2" onClick={() => setShowImport(true)}>
+                            <Button variant="outline-dark" className="me-2" onClick={() => setShowImport(true)}>
                                 <FileEarmarkSpreadsheet size={18} className="me-2" />Nhập Excel
                             </Button>
                         )}

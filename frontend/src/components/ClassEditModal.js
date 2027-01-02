@@ -119,8 +119,8 @@ function ClassEditModal({ show, onHide, classInfo, onSave, teachers }) {
             </ModalBody>
 
             <Modal.Footer>
-                <Button variant="danger" onClick={onHide}> Hủy </Button>
-                <Button variant="success" onClick={() => onSave(classInfo.classId, formData)}> Cập nhật thay đổi </Button>
+                <Button variant="outline-dark" onClick={onHide}> Hủy </Button>
+                <Button variant="dark" onClick={() => onSave(classInfo.classId, formData)}> Cập nhật thay đổi </Button>
             </Modal.Footer>
         </Modal>
     )

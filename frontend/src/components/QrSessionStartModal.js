@@ -64,8 +64,8 @@ function QrSessionStartModal({ show, onClose, onStart }) {
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="outline-secondary" onClick={handleClose} disabled={submitting}>Hủy</Button>
-                <Button variant="success" onClick={handleConfirm} disabled={submitting || !(duration >= 1 && duration <= 180)}>
+                <Button variant="outline-dark" onClick={handleClose} disabled={submitting}>Hủy</Button>
+                <Button variant="dark" onClick={handleConfirm} disabled={submitting || !(duration >= 1 && duration <= 180)}>
                     {submitting && <Spinner animation="border" size="sm" className="me-2" />}
                     Bắt đầu điểm danh
                 </Button>

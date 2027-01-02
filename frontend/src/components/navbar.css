@@ -1,7 +1,15 @@
+/* ===== Thanh điều hướng ===== */
+.main-navbar {
+  border-bottom: 1px solid var(--sa-gray-200);
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+}
+
 .navbar-logo {
-  font-size: 1.25rem;        /* chữ to hơn */
-  font-weight: 700;
-  color: #000;
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--sa-gray-950);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -13,17 +21,16 @@
 
 /* Logo icon */
 .logo-icon {
-  width: 36px;
-  height: 36px;
-  background-color: #000;
-  color: #fff;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  background-color: var(--sa-gray-950);
+  color: var(--sa-gray-0);
+  border-radius: var(--sa-radius);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* ===== Nav items ===== */
 /* =========================
    NAVBAR COLLAPSE
    ========================= */
@@ -36,10 +43,18 @@
 /* ===== Nav links ===== */
 .nav-links .nav-link {
   position: relative;
-  font-weight: 600;
-  color: #000;
-  margin-right: 1.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--sa-gray-600);
+  margin-right: 1.25rem;
   padding-bottom: 0.4rem;
+  transition: color var(--sa-transition);
+}
+
+.nav-links .nav-link:hover,
+.nav-links .nav-link:focus,
+.nav-links .nav-link.active {
+  color: var(--sa-gray-950);
 }
 
 /* ===== Underline effect (NavLink ONLY) ===== */
@@ -50,7 +65,7 @@
   bottom: 0;
   width: 0;
   height: 2px;
-  background-color: #000;
+  background-color: var(--sa-gray-950);
   transition: width 0.25s ease;
 }
 
@@ -60,8 +75,19 @@
 }
 
 /* Active */
+.nav-links .nav-link.active {
+  font-weight: 600;
+}
+
 .nav-links .nav-link.active::after {
   width: 100%;
+}
+
+/* ===== Dropdown người dùng ===== */
+.user-dropdown .nav-link,
+.user-dropdown .dropdown-toggle {
+  font-weight: 600;
+  color: var(--sa-gray-900);
 }
 
 /* ===== Mobile ===== */

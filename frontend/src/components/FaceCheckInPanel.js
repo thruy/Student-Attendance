@@ -85,7 +85,7 @@ function FaceCheckInPanel({ onCapture, onCheckedIn, onClose }) {
     };
 
     return (
-        <Card className="mt-4 border-primary">
+        <Card className="mt-4 border-dark">
             <Card.Header as="h5" className="text-center">Điểm danh bằng khuôn mặt</Card.Header>
             <Card.Body className="text-center">
                 {cameraError ? (
@@ -104,7 +104,7 @@ function FaceCheckInPanel({ onCapture, onCheckedIn, onClose }) {
                     {cameraReady && !running && (
                         <Button variant="dark" onClick={handleResume}>Tiếp tục nhận diện</Button>
                     )}
-                    <Button variant="danger" onClick={onClose}>Tắt camera</Button>
+                    <Button variant="outline-danger" onClick={onClose}>Tắt camera</Button>
                 </div>
             </Card.Body>
         </Card>

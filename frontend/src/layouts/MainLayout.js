@@ -6,7 +6,7 @@ const MainLayout = () => {
     return (
         <>
             <NavBar />
-            <main className="container mt-3">
+            <main className="container py-4">
                 <Outlet />
             </main>
         </>

@@ -53,8 +53,8 @@ function ProfileAddModal({ show, onHide, role, onSave }) {
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="danger" onClick={onHide}> Hủy </Button>
-                <Button variant="success" onClick={() => onSave(formData)}> Thêm {labels.title} </Button>
+                <Button variant="outline-dark" onClick={onHide}> Hủy </Button>
+                <Button variant="dark" onClick={() => onSave(formData)}> Thêm {labels.title} </Button>
             </Modal.Footer>
         </Modal>
     )
